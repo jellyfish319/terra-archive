@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="reading.css?v=478b1a2715">
 <link rel="stylesheet" href="atlas.css?v=657e0b0bbc">
 <link rel="stylesheet" href="world.css?v=d80f9821f8">
-<link rel="stylesheet" href="supplement.css?v=624642f941"><link rel="stylesheet" href="terminal.css?v=92d2d7ed80"><body><header></header><main><div class="wrap inner" style="max-width:640px;padding-top:14vh">
+<link rel="stylesheet" href="supplement.css?v=624642f941"><link rel="stylesheet" href="terminal.css?v=b3c1ec2d8e"><body><header></header><main><div class="wrap inner" style="max-width:640px;padding-top:14vh">
 <small style="color:var(--cyan)">TERRA ARCHIVE　 /　 PERSONAL</small><h1>테라 기록 보관소</h1>
 <p id="status" role="status">개인 접속 링크 또는 QR 코드로 열어 주세요.</p>
 <form id="unlock"><input type="password" aria-label="개인 접속 키" placeholder="개인 접속 키" required autocomplete="off"><button class="primary">열기</button></form>
@@ -35,7 +35,7 @@
   if(!await ready)throw Error('access')
   localStorage.setItem(scope,secret)
   message.textContent='한국어 본문과 인물 색인 불러오는 중…'
-  const scripts=["icons.js?v=296567ff82", "data.js", "archive.js?v=d9d5ec2406", "reader.js?v=30d2a28edd", "insignia.js", "motions.js", "storylines.js", "evidence.js", "library.js?v=6384b47e80", "features.js?v=37c9373a98", "supplement.js?v=4d827c0b59", "world.js?v=68718c29b5"].map(src=>new Promise((resolve,reject)=>{
+  const scripts=["icons.js?v=296567ff82", "data.js", "archive.js?v=1d60a04706", "reader.js?v=30d2a28edd", "insignia.js", "motions.js", "storylines.js", "evidence.js", "library.js?v=6384b47e80", "features.js?v=e49da4edf2", "supplement.js?v=ec8275c29f", "world.js?v=8bd52a8fc1"].map(src=>new Promise((resolve,reject)=>{
    const s=document.createElement('script');s.async=false;s.src=src;s.onload=resolve;s.onerror=reject;document.body.appendChild(s)
   }))
   await Promise.all(scripts)

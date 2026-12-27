@@ -290,3 +290,42 @@ dialog::backdrop{background:#030609b8;backdrop-filter:blur(6px)}
 
 #moments .eraCover{flex-direction:row;justify-content:flex-start;text-align:left;padding:8px 14px}
 #moments .eraCover img{width:min(28%,96px)}
+
+.usmBar:not([hidden]){display:flex;align-items:center;gap:var(--space-sm);flex-wrap:wrap;border-block-end:1px solid #39434d;padding-block:var(--space-sm);margin-bottom:var(--space-sm);line-height:var(--font-leading);font-size:var(--font-small);word-break:keep-all}
+.usmBar strong{color:var(--g);margin-right:auto;overflow-wrap:anywhere}
+.usmBar button{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-xs);min-height:var(--size-hit);padding:0 var(--space-md)}
+.usmBar small{color:#c0d0dc;font-size:inherit;overflow-wrap:anywhere}
+.clipBox .usmBar small{flex-basis:100%}
+.usmBar button:disabled{opacity:.7;cursor:wait}
+@media(max-width:600px){.usmBar strong{flex-basis:100%}.usmBar button{flex:auto}.usmBar button.primary{flex-grow:2}}
+
+.filmList .usmFound::before{display:block;content:"USM";letter-spacing:.06em;font-family:var(--display);font-weight:600;color:var(--g)}
+.clipBox:has(.usmBar:not([hidden])) .clipActions a{background:#273441;color:#eef5fa}
+.clipBox:has(.usmBar:not([hidden])) .clipActions a:hover{color:var(--g)}
+
+.usmBar button.primary{margin:0;background:var(--g);color:#05151b}
+.usmBar button.primary:hover{background:#a7edff}
+@media(max-width:600px){
+ .filmList>a{display:grid;grid-template-columns:60px minmax(0,1fr) auto;row-gap:var(--space-xs)}
+ .filmList>a>img,.filmList>a>svg:first-child{grid-row:1/3}
+ .filmList>a>div{grid-column:2;grid-row:1}
+ .filmList>a>svg:last-child{grid-column:3;grid-row:1/3}
+ .filmList span[data-check]{grid-column:2;grid-row:2;margin:0;max-width:none}
+ .filmList .usmFound::before{display:inline;margin-right:var(--space-sm)}
+}
+
+.networkHeader #peerFilters{flex:1 1 336px;min-width:0}
+.networkHeader #peerFilters input[type=search],.networkHeader #peerFilters select{min-width:0;max-width:100%}
+#peerFilters [hidden]{display:none}
+@container(max-width:740px){
+ .networkHeader #peerFilters{flex-basis:100%}
+ .networkHeader #networkToggle{gap:4px}
+ .networkHeader #networkToggle button{padding-inline:8px;font-size:.88rem}
+}
+@container(max-width:410px){
+ .networkHeader #networkToggle{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+ .networkHeader #networkToggle button{justify-content:center;margin:0;white-space:normal}
+ .networkHeader #peerFilters input[type=search]{flex-basis:100%}
+}
+.starInfo .proofText{word-break:keep-all;overflow-wrap:anywhere}
+.proofEntry p{white-space:pre-line;word-break:keep-all;overflow-wrap:anywhere}

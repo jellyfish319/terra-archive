@@ -128,7 +128,10 @@ function relations(i){
  const allProofs=connections(v),buckets=Object.keys(proofKinds).map(kind=>allProofs.map(r=>{
   const proofs=r.proofs.filter(p=>p.kind===kind)
   return proofs.length?{...r,proofs,k:proofs[0].k,n:proofs[0].line,label:proofs[0].label}:null
- }).filter(Boolean))
+ }).filter(Boolean).sort((a,b)=>{
+  const rank=r=>r.proofs[0].rank===1||DB.people[v]==='char_002_amiya'?r.proofs[0].rank??100:100
+  return rank(a)-rank(b)
+ }))
  const events=[...new Set([...ss.map(s=>s.e),...allProofs.flatMap(row=>row.proofs.map(proof=>S[proof.k].e))])]
  if(!allProofs.length&&!ss.length)return '<p>공개된 관계가 없습니다.</p>'
  const filter=`<div class="filterBar" id="peerFilters"><input type="search" id="peerQ" placeholder="인물 검색" aria-label="함께 등장한 인물" oninput="peerPage(0)"><select aria-label="이야기 필터" id="peerEvent" onchange="peerPage(0)"><option value="">전체 이야기 · ${events.length}</option>${events.map(k=>`<option value="${k}">${eTitle(k)}</option>`).join('')}</select></div>`
@@ -139,7 +142,7 @@ function relations(i){
   window.viewProofs=()=>showProofs(row.proofs)
   map.querySelectorAll('button.starNode').forEach((el,n)=>el.setAttribute('aria-pressed',String(index===n)))
   map.querySelectorAll('svg path').forEach((el,n)=>el.classList.toggle('lit',index===n))
-  map.querySelector('.starMap').style.setProperty('--scene','url('+covers[S[row.k].e]+'.webp)')
+  map.querySelector('.starMap').style.setProperty('--scene',row.proofs?.[0]?.kind==='team'?'none':'url('+covers[S[row.k].e]+'.webp)')
   map.querySelector('.starInfo').innerHTML=peerInfo(v,row)
  }
  window.peerPage=n=>{
@@ -164,6 +167,7 @@ function relations(i){
   })
   const items=shared?ss.map(s=>s.e):primary.flatMap(row=>row.proofs.map(proof=>S[proof.k].e))
   const unique=[...new Set(items)]
+  $('#peerEvent').hidden=!shared&&Object.keys(proofKinds)[mode]==='team'
   $('#peerEvent').innerHTML='<option value="">전체 이야기 · '+unique.length+'</option>'+unique.map(k=>`<option value="${k}">${eTitle(k)}</option>`).join('')
   peerPage(0)
  }

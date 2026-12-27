@@ -30,18 +30,52 @@ const filmSources={
  'video/02.mp4':['L8H7PLNG5yM&t=35974s','한국어 녹화 · 9:59:34 ↗'],
  'video/01.mp4':['NgoqIP5bd4k','작전 녹화 ↗']
 }
+const sofdec={keys:[],linked:false,busy:false,key:'',note:''}
+function receiveSofdec(data){
+ Object.assign(sofdec,data,{busy:false})
+ paintSofdec()
+}
+function useSofdec(event,button,action){
+ if(!event.isTrusted||!nativeHost||sofdec.busy)return
+ const box=button.closest('.clipBox'),key=box?.dataset.key||''
+ if(action==='open')box.querySelector('video').pause()
+ nativeHost.postMessage({sofdec:action,key})
+ Object.assign(sofdec,{busy:true,key,note:action==='open'?'뷰어 실행 중…':''})
+ paintSofdec()
+}
+function paintSofdec(){
+ if(!nativeHost)return
+ const count=films.filter(f=>sofdec.keys.includes(f.key)).length
+ for(const item of document.querySelectorAll('[data-check]')){
+  item.classList.toggle('usmFound',sofdec.keys.includes(item.dataset.check))
+ }
+ for(const head of document.querySelectorAll('.clipHead small')){
+  const key=head.closest('.clipBox').dataset.key
+  head.textContent=sofdec.keys.includes(key)?'USM':key.split('/').pop()
+ }
+ for(const bar of document.querySelectorAll('.usmBar')){
+  const key=bar.closest('.clipBox')?.dataset.key||''
+  const has=sofdec.keys.includes(key),linked=sofdec.linked
+  const label=key?'설치본 · '+key.split('/').pop().replace(/\.mp4$/,'.usm'):`설치본 USM · ${count} / ${films.length}장면`
+  const button=(action,title,primary=false)=>`<button type="button" class="${primary?'primary':''}" onclick="useSofdec(event,this,'${action}')" ${sofdec.busy?'disabled':''}>${title}</button>`
+  bar.hidden=!!key&&!has
+  if(bar.hidden)continue
+  const note=sofdec.key===key && sofdec.note || (linked?'':'CRI 공식 도구 · Sofdec2Viewer.exe 필요')
+  bar.innerHTML=`<strong>${esc(label)}</strong>${has&&linked?button('open',icon('play')+' 뷰어로 열기',true):''}${button('choose',linked?'뷰어 변경':'Sofdec 뷰어 연결',!linked)}${has?button('show','원본 위치'):''}${note?'<small aria-live="polite">'+esc(note)+'</small>':''}`
+ }
+}
 function cinema(){
  const items=films.slice().sort((a,b)=>a.s.e-b.s.e)
  queueMicrotask(mountFilms)
  return link('gallery',icon('arrow-left')+' 갤러리','back')+head(items.length+' SCENES','스토리 영상')+
- `<div class="filmTools"><button type="button" onclick="this.nextElementSibling.click()">여러 파일 연결</button><input hidden type="file" multiple accept=".mp4,.webm" onchange="batchFilms(this)"><span role="status">파일명으로 연결 · MP4 / WebM</span></div><div class="filmList">${items.map(({s,n,key})=>link('read/'+s.num+'/'+n,
+ `<div class="usmBar" hidden></div><div class="filmTools"><button type="button" onclick="this.nextElementSibling.click()">여러 파일 연결</button><input hidden type="file" multiple accept=".mp4,.webm" onchange="batchFilms(this)"><span role="status">파일명으로 연결 · MP4 / WebM</span></div><div class="filmList">${items.map(({s,n,key})=>link('read/'+s.num+'/'+n,
  (thumb(s.e)?preview(s.e):icon('play'))+'<div><small>'+esc(s.tag==='진입 영상'?s.tag:s.code+'　'+s.tag)+'</small><b>'+esc(s.title)+'</b></div><span data-check="'+key+'">'+esc(key.split('/').pop())+'</span>'+icon('chevron-right'))).join('')}</div>`
 }
 function filmAt(s,n){
  return (s.videos||[]).filter(([i])=>i===n).map(([,key])=>{
   const src=filmSources[key]
   const url='https://www.youtube.com/'+(src?'watch?v='+src[0]:'results?search_query='+encodeURIComponent('명일방주 '+E[s.e].title+' '+(s.tag==='진입 영상'?'이벤트 인트로':s.code+' 스토리 영상')))
-  return `<section class="clipBox" data-key="${key}"><div class="clipHead">${icon('play')} <b>${esc(s.code)}　${esc(s.tag)}</b><small>${esc(key.split('/').pop())}</small></div>${stageOn()&&!s.lines[n][1]?'<h2>'+esc(s.title)+'</h2>':''}<video controls playsinline preload="metadata" hidden></video><div class="clipActions"><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${src?src[1]:'영상 검색 ↗'}</a><button type="button" onclick="this.nextElementSibling.click()">로컬 영상 연결</button><input hidden type="file" accept=".mp4,.webm" onchange="chooseFilm(this)">${navigator.mediaDevices?.getDisplayMedia&&window.MediaRecorder?'<button onclick="recordWindow(this)">게임 창 녹화</button>':''}<button hidden onclick="forgetFilm(this)">연결 해제</button></div><span role="status">연결된 파일 없음 · MP4 / WebM</span></section>`
+  return `<section class="clipBox" data-key="${key}"><div class="clipHead">${icon('play')} <b>${esc(s.code)}　${esc(s.tag)}</b><small>${esc(key.split('/').pop())}</small></div>${stageOn()&&!s.lines[n][1]?'<h2>'+esc(s.title)+'</h2>':''}<div class="usmBar" hidden></div><video controls playsinline preload="metadata" hidden></video><div class="clipActions"><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${src?src[1]:'영상 검색 ↗'}</a><button type="button" onclick="this.nextElementSibling.click()">로컬 영상 연결</button><input hidden type="file" accept=".mp4,.webm" onchange="chooseFilm(this)">${navigator.mediaDevices?.getDisplayMedia&&window.MediaRecorder?'<button onclick="recordWindow(this)">게임 창 녹화</button>':''}<button hidden onclick="forgetFilm(this)">연결 해제</button></div><span role="status">연결된 파일 없음 · MP4 / WebM</span></section>`
  }).join('')
 }
 let mediaStore
@@ -68,13 +102,14 @@ function releaseFilms(){
 function previewFilm(box,file){
  const video=box.querySelector('video'),state=box.querySelector('[role=status]')
  if(video.src){URL.revokeObjectURL(video.src);movieUrls.delete(video.src)}
- video.hidden=box.querySelector('button:last-child').hidden=!file
+ video.hidden=box.querySelector('.clipActions button:last-child').hidden=!file
  if(!file){video.removeAttribute('src');video.load();state.textContent='연결된 파일 없음 · MP4 / WebM';return}
  state.textContent=file.name
  video.onerror=()=>{state.textContent='재생할 수 없는 영상입니다. 다른 MP4 또는 WebM을 선택하세요.';video.hidden=true}
  video.src=URL.createObjectURL(file);movieUrls.add(video.src)
 }
 async function mountFilms(){
+ paintSofdec()
  releaseFilms()
  for(const el of document.querySelectorAll('[data-check]')){
   try{if(await filmDB('count',el.dataset.check))el.textContent='연결됨'}catch{el.textContent='저장소 오류'}

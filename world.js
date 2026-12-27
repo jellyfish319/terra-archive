@@ -1,13 +1,17 @@
 const proofsByPerson=new Map()
 const personId=id=>identity(DB.people.indexOf(id))
-const proofKinds={curated:'주요 관계',team:'공통 소속',interaction:'직접 대화'}
+const proofKinds={curated:'주요 관계',scene:'사건별 관계',team:'공통 소속',interaction:'직접 대화'}
 for(const kind of Object.keys(proofKinds))for(const r of evidence.links){
  if(r.kind!==kind)continue
  const x=personId(r.a),y=personId(r.b),k=byId.get(r.story)?.num
  if(x===y||Math.min(x,y)<0||k==null)continue
  for(const [i,j] of [[x,y],[y,x]]){
   if(!proofsByPerson.has(i))proofsByPerson.set(i,[])
-  proofsByPerson.get(i).push({...r,j,k})
+  const label=r.rank===1&&i===y?'가족 같은 제자':r.label
+  for(const ref of [r,...(r.more||[])]){
+   const story=byId.get(ref.story)
+   if(story?.lines[ref.line])proofsByPerson.get(i).push({...r,...ref,j,k:story.num,label})
+  }
  }
 }
 function sourceUrl(url){
@@ -20,12 +24,14 @@ function proofCard(proofs){
  ${btn('viewProofs()', '근거 '+proofs.length+'건 ↗','proofOpen')}</div>`
 }
 function showProofs(proofs){
- openBox(head('EVIDENCE','관련 기록')+proofs.map(r=>{
-  const s=S[r.k],i=DB.people.indexOf(r.book),section=DB.books[r.book]?.findIndex(x=>x[0]===r.section)
-  return `<section class="proofEntry"><small>${proofKinds[r.kind]}</small><h3>${esc(r.label)}</h3>
-  <p>${esc(r.note)}</p>${link('read/'+r.k+'/'+r.line,eTitle(s.e)+' · '+esc(s.code)+' ↗','back')}
-  ${i>=0?link('person/'+i+'/1/'+(section>=0?section+1:1),names[i]+' · '+esc(r.section)+' ↗','back'):''}${sourceUrl(r.url)}</section>`
- }).join(''))
+ const first=proofs[0],i=DB.people.indexOf(first.book),section=DB.books[first.book]?.findIndex(x=>x[0]===first.section)
+ const book=i>=0&&section>=0?link('person/'+i+'/1/'+(section+1),esc(names[i])+' · '+esc(first.section)+' ↗','back'):''
+ const entries=proofs.map(r=>{
+  const s=S[r.k],[who,text]=s.lines[r.line]
+  return `<section class="proofEntry"><small>${esc(eTitle(s.e))}　/　${esc(s.code)} · ${esc(s.tag)}</small>
+  <h3>${esc(who||'내레이션')}</h3><p>${esc(text)}</p>${link('read/'+r.k+'/'+r.line,esc(s.title)+' · 장면 보기 ↗','back')}</section>`
+ }).join('')
+ openBox(head('EVIDENCE',esc(first.label))+'<p>'+esc(first.note)+'</p>'+book+entries+sourceUrl(first.url))
 }
 const dated=evidence.timeline.map(r=>({...r,e:eventIndex.get(r.key),k:byId.get(r.story)?.num})).filter(r=>r.e!=null&&r.k!=null)
 function dateRow(r){
@@ -151,7 +157,7 @@ function search(){
  for(const r of dated)if(has([r.when,r.title,r.note].join(' ')))sets[2].push(()=>link('time/world/'+r.e,esc(r.when)+'　'+esc(r.title),'row'))
  for(const r of evidence.links){
   const x=personId(r.a),y=personId(r.b),k=byId.get(r.story).num
-  if(has([names[x],names[y],r.label,r.note].join(' ')))sets[2].push(()=>row(S[k],r.line,names[x]+' · '+names[y]+'　/　'+r.label+'　'+r.note))
+  if(has([names[x],names[y],r.label,r.note].join(' ')))sets[2].push(()=>r.kind==='team'?link('world/'+r.group,esc(names[x]+' · '+names[y]+'　/　'+r.label),'row'):row(S[k],r.line,names[x]+' · '+names[y]+'　/　'+r.label+'　'+r.note))
  }
  for(const p of [...DB.people,...DB.forms.slice(1)])DB.books[p].forEach(([name,t],k)=>{
   const n=(name+t).toLowerCase().indexOf(q),form=DB.forms.indexOf(p),j=form<0?DB.people.indexOf(p):16
@@ -178,10 +184,12 @@ function updatePanel(){
 }
 if(nativeHost){
  nativeHost.addEventListener('message',({data})=>{
+  if(data.sofdec){receiveSofdec(data);return}
   updateStatus=data.message;updating=data.busy
   if($('#updateStatus')){$('#updateStatus').textContent=updateStatus}
   if(data.ready)location.reload()
  })
  nativeHost.postMessage('check')
+ nativeHost.postMessage({sofdec:'status'})
 }
 render()

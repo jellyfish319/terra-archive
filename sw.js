@@ -2,7 +2,7 @@ const root=self.registration.scope, sessions=new Map(), inflight=new Map()
 self.oninstall=()=>self.skipWaiting()
 self.onactivate=e=>e.waitUntil(self.clients.claim())
 async function unpack(key,name){
- const r=await fetch(root+'pack/'+name,{cache:name==='index.bin'?'no-cache':'default'})
+ const r=await fetch(root+'pack/'+name,{cache:(name==='index.bin'||name.endsWith('.js.bin'))?'no-cache':'default'})
  if(!r.ok)throw Error('archive '+r.status)
  const b=new Uint8Array(await r.arrayBuffer())
  return crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12),additionalData:new TextEncoder().encode(name)},key,b.slice(12))

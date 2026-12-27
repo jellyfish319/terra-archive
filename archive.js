@@ -72,6 +72,14 @@ function orbit(v,rows){
 }
 function peerInfo(v,{j,label,k,n,proofs}){
  const s=S[k], [speaker,text]=s.lines[n]
+ if(proofs?.[0]?.kind==='team'){
+  const r=proofs[0]
+  return `<div class="starArt" style="--person:url(${art(j)}.webp)"></div><div class="starBio">
+   <small>${esc(names[v])}　/　공통 소속</small>
+   <div class="starName">${link('person/'+j,esc(names[j])+' ↗')}${link('rel/'+j,icon('network')+' 중심 변경','shiftCenter')}</div>
+   ${r.book?'<p>'+esc(r.note)+'</p>'+link('person/'+DB.people.indexOf(r.book)+'/1/'+(DB.books[r.book].findIndex(x=>x[0]===r.section)+1),'프로필 ↗','back'):''}
+   ${link('world/'+r.group,'<span>'+esc(r.label)+'</span><strong>진영 보기 ↗</strong>','sceneProof')}</div>`
+ }
  const short=text.length>108?text.slice(0,106)+'…':text
  return `<div class="starArt" style="--person:url(${art(j)}.webp)"></div><div class="starBio">
  <small>${esc(names[v])}　 /　 ${esc(label)}</small>
