@@ -31,7 +31,8 @@ function showProofs(proofs){
   return `<section class="proofEntry"><small>${esc(eTitle(s.e))}　/　${esc(s.code)} · ${esc(s.tag)}</small>
   <h3>${esc(who||'내레이션')}</h3><p>${esc(text)}</p>${link('read/'+r.k+'/'+r.line,esc(s.title)+' · 장면 보기 ↗','back')}</section>`
  }).join('')
- openBox(head('EVIDENCE',esc(first.label))+'<p>'+esc(first.note)+'</p>'+book+entries+sourceUrl(first.url))
+ const sources=(first.references||[]).map(([title,url])=>`<p>${esc(title)}</p>${sourceUrl(url)}`).join('')
+ openBox(head('EVIDENCE',esc(first.label))+'<p>'+esc(first.note)+'</p>'+book+entries+sourceUrl(first.url)+(sources?'<details><summary>참고 자료</summary>'+sources+'</details>':''))
 }
 const dated=evidence.timeline.map(r=>({...r,e:eventIndex.get(r.key),k:byId.get(r.story)?.num})).filter(r=>r.e!=null&&r.k!=null)
 function dateRow(r){

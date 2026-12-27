@@ -84,7 +84,7 @@ function peerInfo(v,{j,label,k,n,proofs}){
  return `<div class="starArt" style="--person:url(${art(j)}.webp)"></div><div class="starBio">
  <small>${esc(names[v])}　 /　 ${esc(label)}</small>
  <div class="starName">${link('person/'+j,esc(names[j])+' ↗')}${link('rel/'+j,icon('network')+' 중심 변경','shiftCenter')}</div>
- ${proofs?proofCard(proofs):''}<div class="starQuote"><small>${esc(speaker||titles[s.e])}</small><p>${esc(short)}</p></div>
+ ${proofs?proofCard(proofs):`<div class="starQuote"><small>${esc(speaker||titles[s.e])}</small><p>${esc(short)}</p></div>`}
  ${link('read/'+k+'/'+n,'<span>'+esc(s.code)+'　'+esc(s.title)+'</span><strong>장면 보기 ↗</strong>','sceneProof')}</div>`
 }
 function graphPage(v){return '<div class="graphBar">'+head('RELATIONSHIPS','인물 관계도')+selectPerson(v,'rel')+'</div>'+relations(v)}

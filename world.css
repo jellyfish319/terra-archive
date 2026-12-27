@@ -9,7 +9,7 @@ button:disabled{opacity:.48;cursor:default}
 .campBlock{margin-top:32px}
 .campBlock h3{border-bottom:1px solid var(--l);padding-bottom:10px}
 .crests{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:10px}
-.crests a,.campTitle{position:relative;isolation:isolate;background:linear-gradient(110deg,#273440,#161b22);padding:14px 18px;border-left:2px solid #718c9e}
+.crests a,.campTitle{position:relative;isolation:isolate;background:#1e292f;padding:14px 18px;border-left:2px solid #718c9e}
 .crests a:hover{border-left-color:var(--cyan);background:#263641}
 .crests img,.campTitle img{width:72px;height:72px;object-fit:contain;opacity:.9}
 .crests small,.campTitle small,.era small{color:var(--cyan);display:block;letter-spacing:.06em;font-size:12px}

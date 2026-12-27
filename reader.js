@@ -3,7 +3,7 @@ const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replac
 const titles=[],covers=[]
 const nav=[['','스토리','book-open'],['person','인물 도감','users'],['rel','관계도','network'],['world','진영','library'],['time','연표','history'],['gallery','갤러리','images'],['shelf','내 서재','bookmark']]
 const who=(n,s,j)=>s?.speaking&&Object.hasOwn(s.speaking,j)?s.speaking[j]:speakerIds.get(n)
-const art=(i,v=1)=>DB.cast[i].npc?DB.people[i]:DB.people[i]+'_'+v,icon=n=>icons[n]||'',pic=(n,c='')=>`<img class="${c}" loading="${c==='cg'||c==='lazy'?'lazy':'eager'}" src="${n}.webp" alt="">`
+const art=(i,v=1)=>DB.cast[i].npc?(DB.cast[i].portrait||DB.people[i]):DB.people[i]+'_'+v,icon=n=>icons[n]||'',pic=(n,c='')=>`<img class="${c}" loading="${c==='cg'||c==='lazy'?'lazy':'eager'}" src="${n}.webp" alt="">`
 const link=(url,t,c='')=>`<a class="${c}" href="#${url}">${t}</a>`
 const btn=(doit,t,c='',label='')=>`<button class="${c}" onclick="${doit}" ${label?'aria-label="'+label+'" title="'+label+'"':''}>${t}</button>`
 const head=(en,t)=>`<div class="heading"><h2>${t}</h2><small>${en}</small></div>`
@@ -15,14 +15,29 @@ const mark=(s,n)=>s.id+':'+n
 let route,a,b,cur,line=0,query='',timer
 function go(path){if(location.hash=='#'+path)render();else location.hash=path}
 function openBox(t){dlg.innerHTML=btn('dlg.close()',icon('x'),'close','닫기')+t;dlg.showModal();}
-function settings(){openBox(head('SETTINGS','환경 설정')+updatePanel()+`<h3>리소스 정보</h3><p>한국 PC 설치본 · 대사 ${S.length}편, 삽화 및 배경<br>ArknightsAssets / kr · 장면 목록, 인사 파일, 모듈<br>비공식 개인용 자료실 · © Hypergryph / Yostar</p>`+btn('backup()','기록 내보내기')+`<label>기록 복원 <input type="file" accept=".json" onchange="restore(this)"></label>`)}
+function transitions(enabled){
+ st.quiet=!enabled
+ document.documentElement.classList.toggle('quiet',st.quiet)
+ save()
+}
+document.documentElement.classList.toggle('quiet',!!st.quiet)
+function settings(){openBox(head('SETTINGS','환경 설정')+`<label class="motionSwitch"><input type="checkbox" onchange="transitions(this.checked)" ${st.quiet?'':'checked'}> 화면 전환 효과</label>`+updatePanel()+`<h3>리소스 정보</h3><p>한국 PC 설치본 · 대사 ${S.length}편, 삽화 및 배경<br>ArknightsAssets / kr · 장면 목록, 인사 파일, 모듈<br>비공식 개인용 자료실 · © Hypergryph / Yostar</p>`+btn('backup()','기록 내보내기')+`<label>기록 복원 <input type="file" accept=".json" onchange="restore(this)"></label>`)}
 function backup(){let a=document.createElement('a');a.download='terra.json';a.href=URL.createObjectURL(new Blob([JSON.stringify(st)]));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500)}
 async function restore(el){try{let x=JSON.parse(await el.files[0].text());if(x.portraits)for(let k of Object.values(x.portraits))if(!/^char_[a-z0-9_+-]+$/i.test(k))throw Error();if(!x.pos||!x.marks||!x.done||!Array.isArray(x.fav))throw Error();if(confirm('현재 읽기 기록과 메모를 바꿀까요?')){localStorage.terra=JSON.stringify(x);location.reload()}}catch{alert('기록 파일을 확인해 주세요.')}}
 const sectionLabels=['STORY','OPERATOR','NETWORK','FACTION','TIMELINE','GALLERY','LIBRARY']
 function bar(){
  document.body.dataset.view=route||'library'
  $('header').innerHTML=link('',`<svg viewBox="0 0 48 48" class="crest"><path fill="currentColor" d="M24 1 46 41H2zm0 9L10 37h28Z" fill-rule="evenodd"/><path fill="currentColor" d="m24 14 3 9 9-3-7 9-5 15-5-15-7-9 9 3Z"/></svg><span>TERRA <strong>ARCHIVE</strong></span>`,'brand')+'<nav data-scroll-region>'+nav.map(([p,t,n],ix)=>link(p,icon(n)+'<span>'+t+'<small aria-hidden="true">'+sectionLabels[ix]+'</small></span>',(route===p||route==='cinema'&&p==='gallery'||(!p&&['event','read','library'].includes(route)))?'on':'')).join('')+'</nav><div class="tools">'+link('find',icon('search')+'<span>검색</span>','tool')+btn('settings()',icon('settings-2'),'','환경 설정')+'</div>';let el=$('nav .on');if(el){el.setAttribute('aria-current','page');$('nav').scrollLeft=el.offsetLeft-$('nav').offsetLeft-30}}
-function face(i){return '<span class="face '+(DB.cast[i].npc?'npcFace':'opFace')+'" style="background-image:url('+(DB.cast[i].npc?'npc_'+art(i).split('/').at(-1):'face_'+DB.people[i])+'.webp)"></span>'}
+function face(i){
+ const {npc,focus}=DB.cast[i]
+ const src=focus?art(i):npc?'npc_'+DB.people[i].split('/').at(-1):'face_'+DB.people[i]
+ let style='background-image:url('+src+'.webp)'
+ if(focus){
+  const [x,y,w]=focus
+  style+=';background-size:'+(100/w)+'% auto;background-position:'+((x-w/2)/(1-w)*100)+'% '+((y-w/2)/(1-w)*100)+'%'
+ }
+ return '<span class="face '+(npc?'npcFace':'opFace')+'" style="'+style+'"></span>'
+}
 function row(s,n=null,desc=''){let l=n==null?'':'/'+n;return link('read/'+idx(s)+l,`<b>${s.code}</b><div>${esc(s.title)} <em>${esc(s.tag)}</em>${desc?'<p>'+esc(desc)+'</p>':''}</div><em>${st.done[s.id]?'완독':s.id in st.pos?'읽는 중':s.minutes+'분'}</em>${icon('chevron-right')}`,'row')}
 function fav(i){st.fav=st.fav.includes(i)?st.fav.filter(x=>x!==i):[...st.fav,i];save();render()}
 function shelf(){return shelfOverview()+head('BOOKMARKS','북마크와 메모')+(Object.entries(st.marks).map(([key,m])=>{let [id,n]=key.split(':'),s=S.find(s=>s.id===id);return s?row(s,+n,m||s.lines[n]?.[1]):''}).join('')||'본문 오른쪽 책갈피를 눌러 문장과 메모를 저장하세요.')+head('FAVORITES','즐겨찾는 인물')+st.fav.filter(i=>names[i]).map(i=>link('person/'+Number(i),face(i)+names[i],'back')).join('')+head('HISTORY','읽은 기록')+([...new Set([...st.history,...Object.keys(st.pos).reverse()])].map(id=>byId.get(id)).filter(Boolean).map(s=>row(s)).join('')||'아직 읽은 이야기가 없습니다.')}
