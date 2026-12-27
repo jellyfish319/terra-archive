@@ -272,3 +272,21 @@ dialog::backdrop{background:#030609b8;backdrop-filter:blur(6px)}
 .starWheel svg{position:absolute;inset:0;pointer-events:none}
 .starNode .face{background-color:#24323d}
 @media(max-width:600px){.split .tabs>a{padding-inline:5px;flex:1 0 auto;font-size:.92rem}}
+
+@container (min-width:18.01rem){
+ .starNode,.starCenter{--diameter:clamp(54px,10cqw,94px);height:calc(var(--diameter) + 12px);grid-template-rows:calc(var(--diameter) + 10px) auto auto;align-content:start;align-items:start;min-height:0}
+ .starCenter{--diameter:clamp(72px,16cqw,142px)}
+ .starNode .face{margin-bottom:0;width:var(--diameter)}
+}
+.personOrder{margin-block:12px 18px}
+#moments .era{grid-template-columns:minmax(130px,1fr) minmax(0,3fr)}
+#moments .era section{grid-template-columns:minmax(0,1fr)}
+#moments .eraCover{display:flex;align-items:center;gap:10px}
+#moments .eraCover img{width:88px;height:54px;object-fit:contain}
+@media(max-width:760px){#moments .era{grid-template-columns:1fr}}
+#motion canvas,#motion img.full{width:100%;height:min(62dvh,72vw);object-fit:contain}
+.motionControls .pause:disabled{display:none}
+.clipActions .recording{background:#a32439;color:#fff}
+
+#moments .eraCover{flex-direction:row;justify-content:flex-start;text-align:left;padding:8px 14px}
+#moments .eraCover img{width:min(28%,96px)}

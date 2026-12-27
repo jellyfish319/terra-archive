@@ -41,7 +41,7 @@ function filmAt(s,n){
  return (s.videos||[]).filter(([i])=>i===n).map(([,key])=>{
   const src=filmSources[key]
   const url='https://www.youtube.com/'+(src?'watch?v='+src[0]:'results?search_query='+encodeURIComponent('명일방주 '+E[s.e].title+' '+(s.tag==='진입 영상'?'이벤트 인트로':s.code+' 스토리 영상')))
-  return `<section class="clipBox" data-key="${key}"><div class="clipHead">${icon('play')} <b>${esc(s.code)}　${esc(s.tag)}</b><small>${esc(key.split('/').pop())}</small></div>${stageOn()&&!s.lines[n][1]?'<h2>'+esc(s.title)+'</h2>':''}<video controls playsinline preload="metadata" hidden></video><div class="clipActions"><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${src?src[1]:'영상 검색 ↗'}</a><button type="button" onclick="this.nextElementSibling.click()">로컬 영상 연결</button><input hidden type="file" accept=".mp4,.webm" onchange="chooseFilm(this)"><button hidden onclick="forgetFilm(this)">연결 해제</button></div><span role="status">연결된 파일 없음 · MP4 / WebM</span></section>`
+  return `<section class="clipBox" data-key="${key}"><div class="clipHead">${icon('play')} <b>${esc(s.code)}　${esc(s.tag)}</b><small>${esc(key.split('/').pop())}</small></div>${stageOn()&&!s.lines[n][1]?'<h2>'+esc(s.title)+'</h2>':''}<video controls playsinline preload="metadata" hidden></video><div class="clipActions"><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${src?src[1]:'영상 검색 ↗'}</a><button type="button" onclick="this.nextElementSibling.click()">로컬 영상 연결</button><input hidden type="file" accept=".mp4,.webm" onchange="chooseFilm(this)">${navigator.mediaDevices?.getDisplayMedia&&window.MediaRecorder?'<button onclick="recordWindow(this)">게임 창 녹화</button>':''}<button hidden onclick="forgetFilm(this)">연결 해제</button></div><span role="status">연결된 파일 없음 · MP4 / WebM</span></section>`
  }).join('')
 }
 let mediaStore
@@ -112,4 +112,52 @@ async function batchFilms(input){
   state.textContent= saved+'개 연결 · 중복 또는 이름 불일치 '+(files.length-saved)+'개'
  }catch{state.textContent=saved+'개 연결 후 중단 · 저장소를 확인하세요.'}
  finally{input.previousElementSibling.disabled=false;input.value='';mountFilms()}
+}
+
+let stopRecording
+async function recordWindow(button){
+ if(stopRecording){stopRecording();return}
+ const box=button.closest('.clipBox'),state=box.querySelector('[role=status]')
+ const key=box.dataset.key
+ if(!box.querySelector('video').hidden){state.textContent='기존 영상 연결을 먼저 해제해 주세요.';return}
+ const mime=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))
+ if(!mime){state.textContent='이 환경에서는 WebM 녹화를 지원하지 않습니다.';return}
+ let stream
+ button.disabled=true
+ const release=()=>stream?.getTracks().forEach(t=>t.stop())
+ try{
+  stream=await navigator.mediaDevices.getDisplayMedia({video:{displaySurface:'window',frameRate:30},audio:false,monitorTypeSurfaces:'exclude',selfBrowserSurface:'exclude'})
+  const track=stream.getVideoTracks()[0]
+  if(track.getSettings().displaySurface!=='window'||!box.isConnected){
+   release();state.textContent='게임 창 하나를 선택해 주세요.';return
+  }
+  const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:5500000})
+  const chunks=[]
+  let failed=false
+  rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)}
+  const finish=()=>{if(rec.state!=='inactive')rec.stop();release()}
+  const observer=new MutationObserver(()=>{if(!box.isConnected)finish()})
+  rec.onerror=()=>{failed=true;finish()}
+  rec.onstop=async()=>{
+   stopRecording=null;observer.disconnect();release();clearTimeout(timer)
+   button.textContent='게임 창 녹화';button.classList.remove('recording')
+   box.querySelector('input').previousElementSibling.disabled=false
+   if(failed||!chunks.some(c=>c.size>32)){state.textContent='영상 녹화에 실패했습니다.';return}
+   const file=new File(chunks,key.split('/').pop().replace(/\.mp4$/,'.webm'),{type:'video/webm'})
+   if(box.isConnected)previewFilm(box,file)
+   try{await filmDB('put',key,file)}
+   catch{state.textContent='저장 공간 부족 · 이번에만 재생'}
+  }
+  rec.start(500)
+  stopRecording=finish
+  const timer=setTimeout(finish,600000)
+  observer.observe(main,{subtree:true,childList:true})
+  track.onended=finish
+  box.dataset.busy=1
+  button.textContent='녹화 종료';button.classList.add('recording')
+  box.querySelector('input').previousElementSibling.disabled=true
+  state.textContent='창 녹화 중 · 무음 · 최대 10분 · 이 기기에 저장'
+ }catch{
+  release();state.textContent='녹화를 시작하지 못했습니다. 창 선택 또는 화면 공유 권한을 확인해 주세요.'
+ }finally{button.disabled=false}
 }

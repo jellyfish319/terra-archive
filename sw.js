@@ -2,7 +2,7 @@ const root=self.registration.scope, sessions=new Map(), inflight=new Map()
 self.oninstall=()=>self.skipWaiting()
 self.onactivate=e=>e.waitUntil(self.clients.claim())
 async function unpack(key,name){
- const r=await fetch(root+'pack/'+name)
+ const r=await fetch(root+'pack/'+name,{cache:name==='index.bin'?'no-cache':'default'})
  if(!r.ok)throw Error('archive '+r.status)
  const b=new Uint8Array(await r.arrayBuffer())
  return crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12),additionalData:new TextEncoder().encode(name)},key,b.slice(12))
@@ -10,6 +10,8 @@ async function unpack(key,name){
 async function setup(id,value){
  const key=await crypto.subtle.importKey('raw',value,'AES-GCM',false,['decrypt'])
  const index=JSON.parse(new TextDecoder().decode(await unpack(key,'index.bin')))
+ const alive=new Set((await self.clients.matchAll()).map(c=>c.id))
+ for(const client of sessions.keys())if(!alive.has(client))sessions.delete(client)
  sessions.set(id,{key,index})
 }
 self.onmessage=e=>e.waitUntil(setup(e.source.id,e.data).then(()=>e.ports[0].postMessage(true),()=>e.ports[0].postMessage(false)))

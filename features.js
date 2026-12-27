@@ -71,8 +71,17 @@ function personalTime(v){
  if(!items.length)return head('CHRONOLOGY','개인 연표')+'<p>공개된 장면이 없습니다.</p>'
  const appearances=new Map(items.flatMap(o=>o.scenes.map(({s})=>[s.num,s.byActor.get(v)])))
  // A historical date mentioned in dialogue does not date everyone in the episode.
- const exact=dated.filter(r=>{const x=appearances.get(r.k);return x&&(x.direct.includes(r.line)||x.shown.includes(r.line))}).sort((a,b)=>a.order-b.order)
- const moments=exact.map(dateRow).join('')
+ const milestones=[]
+ for(const r of dated){
+  const hit=appearances.get(r.k)
+  if(!hit)continue
+  const script=S[r.k],lines=script.lines
+  const anchor=[...hit.direct,...hit.shown].sort((a,b)=>Math.abs(a-r.line)-Math.abs(b-r.line))[0]
+  const verified=v===0&&['level_act13d5_08_end','level_act13side_04_end','level_act13side_10_end','level_main_01-01_beg'].includes(script.id)
+  const nearby=Math.abs(r.line-anchor)<=10&&lines.slice(Math.min(anchor,r.line),Math.max(anchor,r.line)+1).every(row=>row[2]===lines[anchor][2])
+  if(verified||nearby)milestones.push({...r,line:anchor})
+ }
+ const moments=milestones.sort((a,b)=>a.order-b.order).map(dateRow).join('')
  const ordered=items.sort((a,b)=>(a.date||Infinity)-(b.date||Infinity)||a.id-b.id)
  const groups=new Map()
  for(const x of ordered){
@@ -80,7 +89,13 @@ function personalTime(v){
   if(!groups.has(year))groups.set(year,[])
   groups.get(year).push(x.html)
  }
- return head('CHRONOLOGY','개인 연표')+(moments?'<details class="dates"><summary>사건 기록과 일치하는 장면 · '+exact.length+'</summary>'+moments+'</details>':'')+head(items.length+' STORIES','한국 서버 공개순')+[...groups].map(([year,rows])=>'<h3 class="timeGroup">'+year+'</h3>'+rows.join('')).join('')
+ const published=[...groups].map(([year,rows])=>'<h3 class="timeGroup">'+year+'</h3>'+rows.join('')).join('')
+ return head(items.length+' STORIES','개인 연표')+(moments?`<div class="switches personOrder"><button class="on" aria-pressed="true" onclick="chronicleView(0)">사건순 · ${milestones.length}</button><button aria-pressed="false" onclick="chronicleView(1)">한국 서버 공개순</button></div><div id="moments">${moments}</div>`:'<h3>한국 서버 공개순</h3>')+'<div id="published" '+(moments?'hidden':'')+'>'+published+'</div>'
+}
+function chronicleView(mode){
+ $('#moments').hidden=!!mode
+ $('#published').hidden=!mode
+ document.querySelectorAll('.personOrder button').forEach((b,i)=>{b.classList.toggle('on',i===mode);b.setAttribute('aria-pressed',String(i===mode))})
 }
 function personnelFile(p){
  const record=DB.books[p]||[]

@@ -239,25 +239,26 @@ function stillSkin(skin){
  if(!el.querySelector('img'))el.insertAdjacentHTML('beforeend',pic(skin,'full'))
  const still=!canvas.hidden,pause=$('.pause')
  pause.disabled=false
- if(pause.textContent===(still?'일시 정지':'재생'))pause.click()
+ if(pause.textContent===(still?'정지 화면':'재생'))pause.click()
  canvas.hidden=still
  el.querySelector('img').style.display=still?'block':'none'
  pause.disabled=still
- $('.still').textContent=still?'모션 보기':'정지 화면'
+ $('.still').textContent=still?'모션 보기':'원화 보기'
 }
 let playerReady
 async function motion(id){
  const skin=typeof id==='number'?amiyaKeys[id-1]:id,key=skin.toLowerCase()
  if(!liveKeys.has(key))return zoomArt(skin)
- openBox('<div id="motion">스킨을 불러오는 중…</div><div class="motionControls">'+btn('','일시 정지','pause')+pinButton(skin)+btn("stillSkin('"+skin+"')",'정지 화면','still')+'</div>')
+ openBox('<div id="motion">스킨을 불러오는 중…</div><div class="motionControls">'+btn('','정지 화면','pause')+pinButton(skin)+btn("stillSkin('"+skin+"')",'원화 보기','still')+'</div>')
  const box=$('#motion')
  try{
-  playerReady??=jsFile('player.js')
+  playerReady??=jsFile('player.js?v=11')
   await Promise.all([playerReady,jsFile('motions/'+key+'.js')])
   if(dlg.open&&box.isConnected)await playSkin(box,key)
  }catch(e){
   box.innerHTML=pic(skin,'full')+'<p>모션을 불러오지 못했습니다. 정지 화면을 표시합니다.</p>'
   dlg.querySelector('.pause')?.remove()
+  dlg.querySelector('.still')?.remove()
   console.error(e)
  }finally{delete skinAssets[key]}
 }
