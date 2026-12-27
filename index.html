@@ -1,0 +1,44 @@
+<!doctype html><html lang="ko" data-profile="game"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Terra Archive · 테라 기록 보관소</title>
+<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="archive.css">
+<link rel="stylesheet" href="library.css">
+<link rel="stylesheet" href="story.css">
+<link rel="stylesheet" href="reading.css">
+<link rel="stylesheet" href="atlas.css">
+<link rel="stylesheet" href="world.css">
+<link rel="stylesheet" href="supplement.css"><link rel="stylesheet" href="terminal.css"><body><header></header><main><div class="wrap inner" style="max-width:640px;padding-top:14vh">
+<small style="color:var(--cyan)">TERRA ARCHIVE　 /　 PERSONAL</small><h1>테라 기록 보관소</h1>
+<p id="status" role="status">개인 접속 링크 또는 QR 코드로 열어 주세요.</p>
+<form id="unlock"><input type="password" aria-label="개인 접속 키" placeholder="개인 접속 키" required autocomplete="off"><button class="primary">열기</button></form>
+<p style="color:var(--color-muted)">명일방주 비공식 개인용 리더 · 비상업용<br>© HYPERGRYPH / YOSTAR</p>
+</div></main><dialog></dialog>
+<script>
+;(async()=>{
+ const message=document.getElementById('status'),form=document.getElementById('unlock')
+ const scope='terra-archive-v1'
+ const supplied=location.hash.match(/^#open\/([A-Za-z0-9_-]{43})$/)?.[1]
+ const secret=supplied||localStorage.getItem(scope)
+ if(supplied)history.replaceState(null,'',location.pathname)
+ form.onsubmit=e=>{e.preventDefault();location.replace('#open/'+form.elements[0].value.trim().split('#open/').pop());location.reload()}
+ if(!secret)return
+ try{
+  form.hidden=true
+  message.textContent='보관소 여는 중…'
+  const raw=Uint8Array.from(atob(secret.replaceAll('-','+').replaceAll('_','/')+'='),x=>x.charCodeAt(0))
+  const sw=navigator.serviceWorker
+  sw.onmessage=e=>{if(e.data==='resume'&&e.source===sw.controller)e.ports[0].postMessage(raw)}
+  await sw.register('sw.js')
+  await sw.ready
+  if(!sw.controller)await new Promise(resolve=>sw.addEventListener('controllerchange',resolve,{once:true}))
+  const channel=new MessageChannel()
+  const ready=new Promise(resolve=>channel.port1.onmessage=e=>resolve(e.data))
+  sw.controller.postMessage(raw,[channel.port2])
+  if(!await ready)throw Error('access')
+  localStorage.setItem(scope,secret)
+  message.textContent='한국어 본문과 인물 색인 불러오는 중…'
+  const scripts=["icons.js", "data.js", "archive.js", "reader.js", "insignia.js", "motions.js", "storylines.js", "evidence.js", "library.js", "features.js", "supplement.js", "world.js"].map(src=>new Promise((resolve,reject)=>{
+   const s=document.createElement('script');s.async=false;s.src=src;s.onload=resolve;s.onerror=reject;document.body.appendChild(s)
+  }))
+  await Promise.all(scripts)
+ }catch(err){form.hidden=false;message.textContent='보관소를 열 수 없습니다. 접속 키와 네트워크 연결을 확인해 주세요.'}
+})()
+</script></body></html>

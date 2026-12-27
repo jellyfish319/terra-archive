@@ -1,0 +1,247 @@
+const classes={CASTER:'캐스터',WARRIOR:'가드',MEDIC:'메딕',PIONEER:'뱅가드',SNIPER:'스나이퍼',SPECIAL:'스페셜리스트',SUPPORT:'서포터',TANK:'디펜더'}
+function selectCamp(i,key){
+ go('world/'+key)
+}
+function badge(p,i){
+ const [key,no,job,sub]=dossier[p]||[]
+ return `<div class="idBand">${key?btn("selectCamp("+i+",'"+key+"')",pic('logo_'+key,'camp'),'campJump',camps[key]+' 인물 보기'):''}<span><small>${group(i)}${DB.cast[i].inferred?' · 화자 추정 '+DB.cast[i].evidence+'회':''}${no?'　 /　 '+no:''}</small><strong>${camps[key]||''}</strong></span>${job?'<span class="job">'+pic('sub_'+sub+'_icon')+classes[job]+'</span>':''}</div>`
+}
+st.portraits??={}
+function portraitKey(i){return i===16?DB.forms[st.form]:DB.people[i]}
+function pinPortrait(k){const p=portraitKey(a);if(st.portraits[p]===k)delete st.portraits[p];else st.portraits[p]=k;save();render()}
+function pinButton(k){return btn("pinPortrait('"+k+"')",st.portraits[portraitKey(a)]===k?'기본 일러스트로 복원':'프로필에 적용','applyArt')}
+const byId=new Map(S.map(s=>[s.id,s]))
+const chronology=[...E].filter(e=>e.date>0).sort((x,y)=>x.date-y.date)
+const seaPhases=['보물을 둘러싼 만남','살비엔토의 노랫소리','황금의 대함대와 마지막 항해','에기르로 향하는 길','이베리아의 바다와 쏜즈']
+const nearPhases=['기사 경기 예선','대회 전후의 회상','토너먼트와 후일담','영지를 떠난 뒤']
+function jumpYear(y){
+ const target=document.querySelector('[data-year="'+y+'"]')
+ if(!target)return
+ target.scrollIntoView({block:'start'})
+ target.querySelector('a').focus({preventScroll:true})
+}
+function syncReturn(){
+ const top=$('.returnTop')
+ if(top)top.hidden=window.scrollY<140
+}
+function returnTop(){
+ window.scrollTo(0,0)
+ $('.timeTabs .on').focus({preventScroll:true})
+}
+let timeGroup='sea'
+function timeline(g){
+ if(g==='world')return terraTime(b)
+ const release=g==='release'
+ if(!Object.hasOwn(routes,g))g=timeGroup
+ if(!release)timeGroup=g
+ const tabs='<div class="switches timeTabs">'+link('time/'+timeGroup,'서사별',release?'':'on')+link('time/world','세계관 사건')+link('time/release','한국 서버 공개순',release?'on':'')+'</div>'
+ const order=release?chronology.filter(e=>['main','event','mini'].includes(e.kind)).map(e=>e.i):routes[g]
+ const years=[...new Set(order.map(k=>dateOf(k).slice(0,4)))]
+ const rail=release?'<div class="years">'+years.map(y=>btn("jumpYear("+y+")",y)).join('')+'</div>':lineMenu(true)
+ const events=order.map((k,i)=>{
+  const s=list(k)[0],date=dateOf(k)
+  const phase=g==='sea'?seaPhases[i]:g==='near'?nearPhases[i]:null
+  const info=(!release&&phase?phase+'　·　':'')+list(k).length+'편'
+  return `<section data-year="${date.slice(0,4)}" class="milestone"><b>${release?date:String(i+1).padStart(2,'0')}</b>${link('event/'+k,preview(k)+'<div><small>'+labels[E[k].kind]+'　/　'+(release?s.code:date)+'</small><h3>'+eTitle(k)+'</h3><em>'+info+'</em></div>'+icon('chevron-right'))}</section>`
+ }).join('')
+ if(!release)queueMicrotask(()=>{
+  const selected=$('.timeBoard [data-line="'+g+'"]')
+  if(selected){selected.classList.add('on');selected.setAttribute('aria-current','page');centerLine()}
+ })
+ const detail=!release&&g==='near'?nearTimeline():''
+ return tabs+'<div class="'+(release?'releaseList':'board timeBoard')+'">'+rail+'<section>'+head('CHRONOLOGY',release?'한국 서버 공개 순서':linesOfStory[g][1])+'<div class="chronicle">'+events+'</div>'+detail+'</section></div><button class="returnTop" onclick="returnTop()" hidden>↑ 맨 위로</button>'
+}
+function personalTime(v){
+ const items=[]
+ for(const e of E){
+  const owned=e.kind==='record'&&e.owner!=null&&identity(e.owner)===v
+  const scenes=list(e.i).flatMap(s=>{
+   const hit=s.byActor.get(v)
+   if(!hit&&!owned)return []
+   const n=hit?.direct[0]??hit?.shown[0]??0
+   return [{s,n,label:hit?.direct.length?'대사':hit?'장면 등장':'개인 레코드'}]
+  })
+  if(!scenes.length)continue
+  const parent=E[e.parent]||e
+  const group=linesOfStory[parent.group]?.[1]||labels[e.kind]
+  const date=e.date>0?e.date:0
+  const html=`<details class="chapterLine"><summary>${preview(e.i)}<span><small>${dateOf(e.i)}　${esc(group)}</small>${eTitle(e.i)} · ${scenes.length}편</span></summary>${scenes.map(({s,n,label})=>row(s,n,label+'　'+s.lines[n][1])).join('')}</details>`
+  items.push({date,html,id:e.i,scenes})
+ }
+ if(!items.length)return head('CHRONOLOGY','개인 연표')+'<p>공개된 장면이 없습니다.</p>'
+ const appearances=new Map(items.flatMap(o=>o.scenes.map(({s})=>[s.num,s.byActor.get(v)])))
+ // A historical date mentioned in dialogue does not date everyone in the episode.
+ const exact=dated.filter(r=>{const x=appearances.get(r.k);return x&&(x.direct.includes(r.line)||x.shown.includes(r.line))}).sort((a,b)=>a.order-b.order)
+ const moments=exact.map(dateRow).join('')
+ const ordered=items.sort((a,b)=>(a.date||Infinity)-(b.date||Infinity)||a.id-b.id)
+ const groups=new Map()
+ for(const x of ordered){
+  const year=x.date?dateOf(x.id).slice(0,4):'공개일 미상'
+  if(!groups.has(year))groups.set(year,[])
+  groups.get(year).push(x.html)
+ }
+ return head('CHRONOLOGY','개인 연표')+(moments?'<details class="dates"><summary>사건 기록과 일치하는 장면 · '+exact.length+'</summary>'+moments+'</details>':'')+head(items.length+' STORIES','한국 서버 공개순')+[...groups].map(([year,rows])=>'<h3 class="timeGroup">'+year+'</h3>'+rows.join('')).join('')
+}
+function personnelFile(p){
+ const record=DB.books[p]||[]
+ if(!record.length)return '<p>등록된 파일이 없습니다.</p>'
+ function contents(name,text){
+  const parts=text.trim().split(/\n(?=\[[^\]\n]+\])/)
+  const data=parts.map(t=>t.match(/^\[([^\]\n]+)\]\s*([\s\S]*)$/))
+  if(!['기본정보','종합검진'].includes(name)||!data.every(Boolean))return '<p>'+esc(text)+'</p>'
+  return '<dl>'+data.map(([,k,v])=>`<div class="${v.length>18||k.includes('감염')?'wideField':''}"><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')+'</dl>'
+ }
+ const [camp,id]=dossier[p]||[]
+ return `<div class="personnel"><div class="fileBand">${icon('library')} 인사 파일 <small>${esc(id)}　/　${esc(camps[camp]||'')}</small></div>`+
+ record.map(([name,t],k)=>`<details class="filePage" ${k===0?'open':''}><summary data-index="${String(k+1).padStart(2,'0')}">${esc(name)}${icon('chevron-down')}</summary>${contents(name,t)}</details>`).join('')+'</div>'
+}
+function person(i,tab){
+ let p=i===16?DB.forms[st.form]:DB.people[i],v=identity(i),content='',alt=variants.find(pair=>pair.includes(i))?.filter(k=>k!==i)
+ if(tab===1)content=personnelFile(p)
+ else if(tab===4)content=personalTime(v)
+ else if(tab===2)content=relations(v)
+ else if(tab===3)content=i===16?amiyaArt():artbook(i)
+ else{
+ let records=E.filter(e=>e.owner!=null&&identity(e.owner)===v)
+ if(records.length)content=head('RECORD','개인 레코드')+records.map(e=>link('event/'+e.i,esc(e.title)+' ↗','back')).join('')
+ content+='<input id="storyQ" type="search" placeholder="등장한 이야기 제목으로 검색" aria-label="등장 스토리 검색" oninput="moreStories(0)"><label class="mentionsToggle"><input id="includeMentions" type="checkbox" onchange="moreStories(0)"> 이름 언급 후보 포함</label><div id="personList">'+personStories(i)+'</div>'
+ }
+ return selectPerson(i)+`<div class="split"><aside class="portrait"><div class="portraitCode" aria-hidden="true">${esc(dossier[p]?.[1]||"")}</div>${dossier[p]?.[0]?pic('logo_'+dossier[p][0],'watermark'):''}${pic(st.portraits[p]||(i===16&&st.form?p+'_2':art(i)),'full')}</aside><section>${badge(p,i)}<h1>${names[i]} ${btn('fav('+i+')',icon('star'),st.fav.includes(i)?'gold':'','즐겨찾기 전환')}</h1><div class="operatorEnglish">${esc(DB.cast[i].en||"")}</div>${DB.cast[v].scoped?.length?'<div class="aliasNote">장면별 호칭　'+DB.cast[v].scoped.map(esc).join(' · ')+'</div>':''}${i===16?formSwitch():alt!=null?alt.map(k=>link('person/'+k+'/'+tab,names[k]+' ↗','gold')).join('　'):''}<div class="tabs">${['등장 스토리','파일','관계','일러스트','연표'].map((t,j)=>link('person/'+i+'/'+j,t,tab===j?'on':'')).join('')}</div>${content}</section></div>`
+}
+function relations(i){
+ const v=identity(i),ss=S.filter(s=>s.speakers.has(v)&&s.speakers.size>1)
+ const allProofs=connections(v),buckets=Object.keys(proofKinds).map(kind=>allProofs.map(r=>{
+  const proofs=r.proofs.filter(p=>p.kind===kind)
+  return proofs.length?{...r,proofs,k:proofs[0].k,n:proofs[0].line,label:proofs[0].label}:null
+ }).filter(Boolean))
+ const events=[...new Set([...ss.map(s=>s.e),...allProofs.flatMap(row=>row.proofs.map(proof=>S[proof.k].e))])]
+ if(!allProofs.length&&!ss.length)return '<p>공개된 관계가 없습니다.</p>'
+ const filter=`<div class="filterBar" id="peerFilters"><input type="search" id="peerQ" placeholder="인물 검색" aria-label="함께 등장한 인물" oninput="peerPage(0)"><select aria-label="이야기 필터" id="peerEvent" onchange="peerPage(0)"><option value="">전체 이야기 · ${events.length}</option>${events.map(k=>`<option value="${k}">${eTitle(k)}</option>`).join('')}</select></div>`
+ let active=buckets.findIndex(arr=>arr.length),primary=[],shared=false,page=0,rows=[]
+ window.inspectPeer=index=>{
+  const map=$('#networkMap')
+  const row=rows[index]
+  window.viewProofs=()=>showProofs(row.proofs)
+  map.querySelectorAll('button.starNode').forEach((el,n)=>el.setAttribute('aria-pressed',String(index===n)))
+  map.querySelectorAll('svg path').forEach((el,n)=>el.classList.toggle('lit',index===n))
+  map.querySelector('.starMap').style.setProperty('--scene','url('+covers[S[row.k].e]+'.webp)')
+  map.querySelector('.starInfo').innerHTML=peerInfo(v,row)
+ }
+ window.peerPage=n=>{
+  page=n
+  const event=$('#peerEvent').value,q=$('#peerQ').value.trim()
+  const pairs=shared?peerData(ss,v,event,q):primary.filter(r=>alias[r.j].some(name=>name.includes(q))||r.label.includes(q)).map(r=>{if(!event)return r;const proofs=r.proofs.filter(p=>S[p.k].e===+event);return proofs.length?{...r,proofs,k:proofs[0].k,n:proofs[0].line,label:proofs[0].label}:null}).filter(Boolean)
+  const slice=pairs.slice(page*6,page*6+6)
+  rows=shared?slice.map(([j,group])=>({j,label:'동시 등장 '+group.length+'편',k:group[0].num,n:group[0].byActor.get(j).direct[0]})):slice
+  $('#networkMap').innerHTML=orbit(v,rows)
+  $('#mapPages').innerHTML=paginate(page,Math.ceil(pairs.length/6),'peerPage')
+  $('#peerList').innerHTML=shared&&rows.length?peerRows(slice):''
+  alignNetwork($('#networkMap'))
+  if(rows.length)inspectPeer(0)
+ }
+ window.drawNetwork=mode=>{
+  shared=mode<0;primary=buckets[mode]||[]
+  $('#peerFilters').hidden=!shared&&primary.length<=6;$('#peerQ').value='';$('#peerEvent').value=''
+  document.querySelectorAll('#networkToggle button').forEach(el=>{
+   const current=el.dataset.shared===String(mode)
+   el.classList.toggle('on',current)
+   el.setAttribute('aria-pressed',String(current))
+  })
+  const items=shared?ss.map(s=>s.e):primary.flatMap(row=>row.proofs.map(proof=>S[proof.k].e))
+  const unique=[...new Set(items)]
+  $('#peerEvent').innerHTML='<option value="">전체 이야기 · '+unique.length+'</option>'+unique.map(k=>`<option value="${k}">${eTitle(k)}</option>`).join('')
+  peerPage(0)
+ }
+ queueMicrotask(()=>{if($('#networkMap'))drawNetwork(active)})
+ return '<div class="networkView"><div class="networkHeader"><div class="switches" id="networkToggle">'+buckets.map((arr,k)=>arr.length?`<button data-shared="${k}" onclick="drawNetwork(${k})">${Object.values(proofKinds)[k]} ${arr.length}</button>`:'').join('')+(ss.length?'<button data-shared="-1" onclick="drawNetwork(-1)">동시 등장</button>':'')+'</div>'+filter+'<div id="mapPages"></div></div><div id="networkMap"></div><div id="peerList"></div></div>'
+}
+function peerData(ss,v,event,q){
+ const map=new Map()
+ for(let s of ss)if(event===''||+event===s.e)for(let j of s.speakers){
+ if(v===j||!alias[j].some(n=>n.includes(q)))continue
+ if(!map.has(j))map.set(j,[])
+ map.get(j).push(s)
+ }
+ return [...map].sort((x,y)=>y[1].length-x[1].length)
+}
+function peerRows(rows){
+ return rows.map(([j,stories])=>`<details class="peer"><summary>${face(j)}<b>${names[j]}</b><em>${stories.length}편</em>${icon('chevron-down')}</summary>${link('rel/'+j,'관계도 ↗','back')}${link('person/'+j,'인물 도감 ↗','back')}${[...new Set(stories.map(s=>s.e))].map(k=>'<div class="proof"><strong>'+eTitle(k)+'</strong>'+stories.filter(s=>s.e===k).map(s=>link('read/'+s.num+'/'+s.byActor.get(j).direct[0],s.code+' '+s.tag)).join('')+'</div>').join('')}</details>`).join('')
+}
+function shelfOverview(){
+ const done=S.filter(s=>st.done[s.id])
+ return head('MY LIBRARY','내 서재')+`<div class="stats">${link('library/later','읽을 목록 · '+st.later.length+' ↗')}<span>완독 ${done.length} / ${S.length}편</span><span>책갈피 ${Object.keys(st.marks).length}개</span></div>`
+}
+const stageOn=()=>st.mode&&(cur.rich??E[cur.e].rich)
+const choiceAt=n=>st.choices[mark(cur,n)]??cur.lines[n]?.[5]?.options?.[0]?.[0]
+function visible(n){let gate=cur.lines[n]?.[5];return !Array.isArray(gate)||gate[1].includes(choiceAt(gate[0]))}
+function nextLine(n,step){while(n>=0&&n<cur.lines.length&&!visible(n))n+=step;return n}
+function turn(n){
+ n=nextLine(n,n>=line?1:-1)
+ if(n<0||n>=cur.lines.length)return
+ position(n)
+ if(stageOn())draw();else {const el=document.getElementById('l'+n);(el?.previousElementSibling?.matches('.clipBox')?el.previousElementSibling:el?.nextElementSibling?.matches('.clipBox')&&cur.videos?.some(v=>v[0]===n&&v[2]==='after')?el.nextElementSibling:el)?.scrollIntoView({block:'center'})}
+}
+function pick(n,k){
+ st.choices[mark(cur,n)]=cur.lines[n][5].options[k][0]
+ position(n);draw()
+ if(stageOn())turn(n+1)
+ else document.getElementById('l'+n).scrollIntoView({block:'center'})
+}
+function nextStory(){
+ const chapter=list(cur.e),following=chapter[chapter.indexOf(cur)+1]
+ if(following)return following
+ const seq=routes[E[cur.e].group]||[],i=seq.indexOf(cur.e)
+ if(i>=0&&seq[i+1]!=null)return list(seq[i+1])[0]
+}
+function finish(){
+ st.done[cur.id]=true;st.pos[cur.id]=0
+ const next=nextStory()
+ if(!next)delete st.last
+ save();go(next?'read/'+next.num:'event/'+cur.e)
+}
+function draw(){
+ const s=cur,r=s.lines[line],next=nextStory(),end=btn('finish()',next?'완독 후 '+(next.e===s.e?next.code:titles[next.e])+' →':'완독하기','primary')
+ let previous=null
+ function para([w,t,img,cg,,choice],n){
+  if(!visible(n))return ''
+  const i=who(w,s,n),scene=stageOn(),decision=choice?.options
+  const insertCG=!scene&&cg&&s.lines[n-1]?.[2]!==img
+  const joined=!scene&&!insertCG&&!decision&&previous===w
+  previous=decision?null:w
+  const speaker=!w||joined?'':i==null?'<b>'+esc(w)+'</b>':link('person/'+i,esc(w),'gold')
+  const body=decision?'<div class="decisions">'+decision.map(([,label],k)=>`<button aria-pressed="${choiceAt(n)===decision[k][0]}" onclick="pick(${n},${k})">${esc(label)}</button>`).join('')+'</div>':speaker+esc(t)
+  const portrait=i==null||scene||joined||decision?'':`<a href="#person/${i}" aria-label="${esc(w)}">${face(i)}</a>`
+  const player=filmAt(s,n),after=s.videos?.some(v=>v[0]===n&&v[2]==='after')
+  return (after?'':player)+(insertCG?pic(img,'cg'):'')+`<article id="l${n}" class="${decision?'decision':w?'spoken':'narr'}${joined?' joined':''}">${portrait}<div>${body}</div>${btn('note('+n+')',icon('bookmark'),mark(s,n) in st.marks?'gold':'','문장 저장')}</article>`+(after?player:'')
+ }
+ $('#page').innerHTML=stageOn()?`<div class="stage" style="background-image:${r[2]?'url('+r[2]+'.webp)':s.videos&&!r[1]&&covers[s.e]?'linear-gradient(#10171fb0,#10171fea),url('+covers[s.e]+'.webp)':'none'}">${figures(r)}<div>${para(r,line)}<footer>${btn('turn(line-1)','← 이전')}${nextLine(line+1,1)<s.lines.length?btn('turn(line+1)','다음 →','primary'):end}</footer></div></div>`:`<div class="paper"><div class="chapterHero" style="--chapter:${covers[s.e]?'url('+covers[s.e]+'.webp)':'none'}"><small>${esc(titles[s.e])}</small><h1>${esc(s.title)}</h1><span>${esc(s.code)}　${esc(s.tag)}　 /　약 ${s.minutes}분</span></div>${s.lines.map(para).join('')}${end}</div>`
+ mountFilms()
+}
+function read(s,n){
+ cur=s;line=Math.min(s.lines.length-1,n??st.pos[s.id]??0)
+ if(!visible(line)){let [d,refs]=s.lines[line][5];st.choices[mark(cur,d)]=refs[0]}
+ st.history=[s.id,...st.history.filter(x=>x!==s.id)]
+ main.innerHTML=`<div class="readbar">${link('event/'+s.e,icon('arrow-left')+s.code)}<b id="pct"></b>${btn('contextInfo()',icon('library'),'','장면 정보와 목차')}${(s.rich??E[s.e].rich)?btn('changeMode()',stageOn()?'소설 모드':'장면 모드'):''}${btn('font(-2)','가−')}${btn('font(2)','가＋')}${stageOn()?'':themeBar()}</div><div id="page"></div>`
+ position(line);draw();stylePage();if(line&&!stageOn())turn(line);else window.scrollTo(0,0)
+}
+let graphObserver
+function alignNetwork(map){
+ graphObserver?.disconnect()
+ const svg=map.querySelector('.starWheel svg')
+ if(!svg)return
+ const faces=[...map.querySelectorAll('.starNode .face')]
+ function update(){
+  const box=svg.getBoundingClientRect()
+  if(!box.width||!box.height)return
+  const [[x,y],...points]=faces.map(face=>{
+   const r=face.getBoundingClientRect()
+   return [100*(r.left+r.width/2-box.left)/box.width,100*(r.top+r.height/2-box.top)/box.height]
+  })
+  svg.querySelectorAll('circle').forEach(el=>{el.setAttribute('cx',x);el.setAttribute('cy',y)})
+  svg.querySelectorAll('path').forEach((el,i)=>el.setAttribute('d',`M${x} ${y} L${points[i].join(' ')}`))
+ }
+ graphObserver=new ResizeObserver(update)
+ graphObserver.observe(svg)
+ for(const face of faces)graphObserver.observe(face.parentElement)
+ update()
+}

@@ -1,0 +1,157 @@
+/* Generated from tokens.json */
+:root {
+  --font-family: system-ui, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  --font-small: 0.875rem;
+  --font-body: 1rem;
+  --font-section: 1.25rem;
+  --font-title: 2rem;
+  --font-display: 2.75rem;
+  --font-normal: 400;
+  --font-bold: 700;
+  --font-leading: 1.55;
+  --font-tight: 1.22;
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 12px;
+  --space-lg: 16px;
+  --space-xl: 24px;
+  --space-xxl: 32px;
+  --space-section: 48px;
+  --radius-control: 12px;
+  --radius-panel: 24px;
+  --radius-pill: 999px;
+  --shadow-flat: none;
+  --shadow-raised: 0 8px 28px #1528380d;
+  --size-hit: 48px;
+  --size-row: 64px;
+  --size-icon: 24px;
+  --size-meter: 12px;
+  --size-line: 1px;
+  --size-focus: 3px;
+  --color-canvas: #f3f5fa;
+  --color-surface: #ffffff;
+  --color-ink: #152334;
+  --color-muted: #506078;
+  --color-line: #dce2ec;
+  --color-primary: #384dc2;
+  --color-on-primary: #ffffff;
+  --color-hover: #2e40a7;
+  --color-pressed: #203181;
+  --color-accent: #dfe5ff;
+  --color-focus: #a23504;
+  --color-danger: #b11e32;
+}
+[data-profile="app"] {
+  --font-family: system-ui, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  --font-small: 0.875rem;
+  --font-body: 1rem;
+  --font-section: 1.25rem;
+  --font-title: 2rem;
+  --font-display: 2.75rem;
+  --font-normal: 400;
+  --font-bold: 700;
+  --font-leading: 1.55;
+  --font-tight: 1.22;
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 12px;
+  --space-lg: 16px;
+  --space-xl: 24px;
+  --space-xxl: 32px;
+  --space-section: 48px;
+  --radius-control: 24px;
+  --radius-panel: 24px;
+  --radius-pill: 999px;
+  --shadow-flat: none;
+  --shadow-raised: 0 8px 28px #1528380d;
+  --size-hit: 48px;
+  --size-row: 64px;
+  --size-icon: 24px;
+  --size-meter: 12px;
+  --size-line: 1px;
+  --size-focus: 3px;
+  --color-canvas: #edf5f2;
+  --color-surface: #ffffff;
+  --color-ink: #152334;
+  --color-muted: #46615c;
+  --color-line: #dce2ec;
+  --color-primary: #006451;
+  --color-on-primary: #ffffff;
+  --color-hover: #005547;
+  --color-pressed: #003c32;
+  --color-accent: #c8efdf;
+  --color-focus: #a23504;
+  --color-danger: #b11e32;
+}
+[data-profile="game"] {
+  --font-family: system-ui, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  --font-small: 0.875rem;
+  --font-body: 1rem;
+  --font-section: 1.25rem;
+  --font-title: 2rem;
+  --font-display: 2.75rem;
+  --font-normal: 400;
+  --font-bold: 700;
+  --font-leading: 1.55;
+  --font-tight: 1.22;
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 12px;
+  --space-lg: 16px;
+  --space-xl: 24px;
+  --space-xxl: 32px;
+  --space-section: 48px;
+  --radius-control: 8px;
+  --radius-panel: 12px;
+  --radius-pill: 999px;
+  --shadow-flat: none;
+  --shadow-raised: none;
+  --size-hit: 56px;
+  --size-row: 64px;
+  --size-icon: 24px;
+  --size-meter: 12px;
+  --size-line: 1px;
+  --size-focus: 3px;
+  --color-canvas: #090e20;
+  --color-surface: #17203a;
+  --color-ink: #f6f8ff;
+  --color-muted: #bdcbea;
+  --color-line: #394769;
+  --color-primary: #baff68;
+  --color-on-primary: #101b10;
+  --color-hover: #d4ff9b;
+  --color-pressed: #96da46;
+  --color-accent: #304064;
+  --color-focus: #ffd877;
+  --color-danger: #ff9393;
+}
+@media (min-width: 0px) {
+:root {
+  --grid-max: 1120px;
+  --grid-columns: 4;
+  --grid-margin: 16px;
+  --grid-gap: 16px;
+  --heading: var(--font-title);
+  --span: 4;
+}
+}
+@media (min-width: 600px) {
+:root {
+  --grid-max: 1120px;
+  --grid-columns: 8;
+  --grid-margin: 24px;
+  --grid-gap: 16px;
+  --heading: var(--font-display);
+  --span: 4;
+}
+}
+@media (min-width: 840px) {
+:root {
+  --grid-max: 1120px;
+  --grid-columns: 12;
+  --grid-margin: 32px;
+  --grid-gap: 24px;
+  --heading: var(--font-display);
+  --span: 4;
+}
+}

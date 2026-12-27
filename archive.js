@@ -1,0 +1,89 @@
+const cardArt=['maria_nearl','pinus_sylvestris','near_light','an_obscure_wanderer']
+const names=DB.cast.map(p=>p.name),real=DB.cast.map(p=>p.sub),alias=DB.cast.map(p=>p.aliases)
+const cast=names.map((_,i)=>i)
+const variants=DB.variants, origins=new Map(variants.flatMap(arr=>arr.map(i=>[i,arr[0]])))
+const identity=i=>origins.get(i)??i
+function group(i){return DB.cast[i].npc?'NPC':!dossier[DB.people[i]]?.[1]?'임시 모집':'오퍼레이터'}
+function artbook(i){
+ let item=DB.cast[i]
+ if(item.npc){
+ let seen=new Map()
+ for(let s of S)for(let [n,r] of s.lines.entries())for(let k of (r[4]||[]).slice(0,2))if(item.artKeys.includes(artBase(k))&&!seen.has(k))seen.set(k,link('read/'+idx(s)+'/'+n,pic('poses/'+k)+s.code+' ↗'))
+ return head('SCENES','장면별 모습')+'<div class="looks">'+[...seen.values()].join('')+'</div>'
+ }
+ let looks=[[art(i),'정예화 이전'],...(item.elite?[[art(i,2),'2차 정예화']]:[]),...item.skins.map(([k,t])=>[k,'스킨 · '+t])]
+ return head('ILLUSTRATIONS','일러스트')+'<div class="looks">'+looks.map(artTile).join('')+'</div>'+(!item.elite?'<p>별도 2차 정예화 일러스트가 없습니다.</p>':'')
+}
+function zoomArt(k){openBox(pic(k,'full')+pinButton(k))}
+function figures(r){
+ let [x,y,f]=r[4]
+ return [x,y].map((k,i)=>!k||k==='char_empty'?'':`<img class="actor ${y?(i?'right':'left'):''} ${f===-1||f>0&&f!==i+1?'dim':''}" src="poses/${k}.webp" alt="">`).join('')
+}
+const indexCache=new Map()
+function hits(s,i){
+ i=identity(i)
+ if(indexCache.has(i))return indexCache.get(i)[s.num]
+ const aliases=alias[i].filter(Boolean)
+ const data=S.map(story=>{
+  const {direct=[],shown=[]}=story.byActor.get(i)||{}
+  const mentions=[]
+  story.lines.forEach((r,n)=>{
+   if(who(r[0],story,n)===i)return
+   const t=r[1]
+   if(aliases.some(x=>t.includes(x)&&(x!=='니어'||!/[가-힣]니어|니어 가문|마리아 니어|무에나 니어/.test(t))&&(x.length>1||t.split(/[^가-힣a-zA-Z0-9]+/).includes(x))))mentions.push(n)
+  })
+  return {direct,mentions,shown}
+ })
+ if(indexCache.size>=12)indexCache.delete(indexCache.keys().next().value)
+ indexCache.set(i,data);return data[s.num]
+}
+function appearance(s,i,include=false){
+ let {direct,mentions=[],shown}=include?hits(s,i):s.byActor.get(identity(i))
+ if(!direct.length&&!mentions.length&&!shown.length)return ''
+ let links=[[direct,'대사'],[shown,'화면 등장'],[mentions,'언급 후보']].filter(([v])=>v.length)
+ return `<div class="appearance"><b>${s.code}　${s.title} · ${s.tag}</b><div>${links.map(([v,t])=>link('read/'+idx(s)+'/'+v[0],t+' '+v.length+' ↗')).join('')}</div></div>`
+}
+function connections(v){
+ const rows=new Map()
+ for(const proof of proofsByPerson.get(v)||[]){
+  const {j,label,k,line:n}=proof
+  if(!rows.has(j))rows.set(j,{j,label,k,n,proofs:[]})
+  rows.get(j).proofs.push(proof)
+ }
+ return [...rows.values()]
+}
+const nodeLayouts=[
+ [],[[76,50]],[[22,50],[78,50]],[[24,26],[24,74],[81,50]],
+ [[25,23],[25,77],[75,23],[75,77]],
+ [[27,20],[27,80],[13,50],[76,23],[76,77]],
+ [[27,20],[27,80],[13,50],[73,20],[87,50],[73,80]]
+]
+function orbit(v,rows){
+ if(!rows.length)return '<p>일치하는 인물이 없습니다.</p>'
+ const coords=nodeLayouts[rows.length]
+ const edges=coords.map(([x,y])=>`<path d="M50 50 L${x} ${y}"/>`).join('')
+ const nodes=rows.map(({j,label},i)=>{
+  const [x,y]=coords[i]
+  return `<button class="starNode" style="left:${x}%;top:${y}%" aria-pressed="false" onclick="inspectPeer(${i})">${face(j)}<b>${esc(names[j])}</b><em>${esc(label)}</em></button>`
+ }).join('')
+ return `<div class="starMap"><div class="starField"><div class="starWheel">
+ <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><circle cx="50" cy="50" r="37" stroke-dasharray=".4 1"/><circle cx="50" cy="50" r="24"/>${edges}</svg>
+ ${link('person/'+v,face(v)+'<b>'+esc(names[v])+'</b>','starNode starCenter')}${nodes}</div></div><div class="starInfo" aria-live="polite"></div></div>`
+}
+function peerInfo(v,{j,label,k,n,proofs}){
+ const s=S[k], [speaker,text]=s.lines[n]
+ const short=text.length>108?text.slice(0,106)+'…':text
+ return `<div class="starArt" style="--person:url(${art(j)}.webp)"></div><div class="starBio">
+ <small>${esc(names[v])}　 /　 ${esc(label)}</small>
+ <div class="starName">${link('person/'+j,esc(names[j])+' ↗')}${link('rel/'+j,icon('network')+' 중심 변경','shiftCenter')}</div>
+ ${proofs?proofCard(proofs):''}<div class="starQuote"><small>${esc(speaker||titles[s.e])}</small><p>${esc(short)}</p></div>
+ ${link('read/'+k+'/'+n,'<span>'+esc(s.code)+'　'+esc(s.title)+'</span><strong>장면 보기 ↗</strong>','sceneProof')}</div>`
+}
+function graphPage(v){return '<div class="graphBar">'+head('RELATIONSHIPS','인물 관계도')+selectPerson(v,'rel')+'</div>'+relations(v)}
+function nearTimeline(){
+ const phases=[['회상','기사의 길',23],['예선','가문의 휘장과 마리아의 출전',1],['팀전','기사 두 명과 맞선 마리아',16],['귀환','경기장에 돌아온 빛의 기사',17],['대회 전후 · 회상 포함','피누스 실베스트리스의 시선',19],['본선','토너먼트 개막을 앞둔 영지',26],['대결','빛의 기사와 양초의 기사',34],['결승','빛의 기사와 피의 기사',48],['대회 직후','새로운 여정을 준비하는 가족',49],['영지 밖','길을 떠난 무에나',53],['즈보넥','국경 도시에서 이어지는 사건',55],['후일담','두 곳에서의 작별',59]]
+ return head('KAZIMIERZ　 /　 CHRONOLOGY','사건 연표')+'<p>제24회 기사 대회를 기준으로 주요 사건을 배치했습니다. 회상과 동시기 이야기는 본편과 구분했습니다.</p><div class="chronicle">'+phases.map(([tag,t,k],i)=>{
+ let s=S[k]
+ return `<section class="milestone ${i===0||i===4?'parallel':''}"><b>${tag}</b>${link('read/'+k, pic(covers[s.e])+'<div><small>'+titles[s.e]+'　/　'+s.code+'</small><h3>'+(t)+'</h3><em>'+s.title+' · '+s.tag+'</em></div>'+icon('chevron-right'))}</section>`
+ }).join('')+'</div>'
+}
