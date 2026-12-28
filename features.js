@@ -154,7 +154,9 @@ function relations(i){
   $('#networkMap').innerHTML=orbit(v,rows)
   $('#mapPages').innerHTML=paginate(page,Math.ceil(pairs.length/6),'peerPage')
   $('#peerList').innerHTML=shared&&rows.length?peerRows(slice):''
-  alignNetwork($('#networkMap'))
+  const map=$('#networkMap')
+  map.classList.toggle('searching',!!q)
+  alignNetwork(map)
   if(rows.length)inspectPeer(0)
  }
  window.drawNetwork=mode=>{

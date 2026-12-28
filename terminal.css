@@ -58,8 +58,8 @@ input::placeholder{color:#a0aab1}input[type=checkbox]{accent-color:var(--g)}
 .lineMenu button.on small{color:#325364}
 .lineMenu button.on:after{display:block;left:auto;right:0;top:0;bottom:auto;width:18px;height:18px;background:#b6dfd5;clip-path:polygon(0 0,100% 0,100% 100%)}
 .lineHero{isolation:isolate;position:relative;display:flex;align-items:center;min-height:clamp(212px,17.4vw,322px);background:#0b0f12;box-shadow:0 12px 28px #0002;overflow:hidden}
-.lineHero:before,.lineHero:after{content:"";position:absolute;inset:0;z-index:-2}
-.lineHero:before{left:13%;background:var(--lineArt) 52% 28%/cover;mask-image:none}
+.lineHero .heroMedia,.lineHero:after{content:"";position:absolute;inset:0;z-index:-2}
+.lineHero .heroMedia{left:13%;background-position:52% 28%}
 .lineHero:after{z-index:-1;background:transparent}
 .lineCaption{padding:22px clamp(22px,3.1vw,60px)}
 .lineId{display:flex;align-items:center;gap:9px;color:#f5f7f8;font-size:.85rem;font-weight:600;flex-wrap:wrap}
@@ -180,7 +180,7 @@ dialog::backdrop{background:#030609b8;backdrop-filter:blur(6px)}
  .lineMenu{max-height:140px}
  .lineMenu button small{letter-spacing:0}
  .lineMenu button img{width:25px}
- .lineHero:before{left:0;background-position:47% 26%}
+ .lineHero .heroMedia{left:0;background-position:47% 26%}
  .lineHero:after{background:#1e292f}
  .lineHero h1{font-size:1.85rem}
  .lineCaption{padding:16px}
@@ -211,7 +211,7 @@ dialog::backdrop{background:#030609b8;backdrop-filter:blur(6px)}
  .lineMenu button small{font-size:.7rem}
  .brand{white-space:normal;flex:1}
  .tools{margin-left:auto}
- .lineHero:before{left:0;mask-image:none}
+ .lineHero .heroMedia{left:0;mask-image:none}
  .lineHero h1{font-size:1.9rem}
  header nav{gap:6px}
  header nav a{min-width:0;padding-inline:3px}
@@ -348,7 +348,7 @@ header nav .on:after{box-shadow:none}
 .lineDrawer .lineMenu button{width:100%;min-height:64px;display:flex;text-align:left}
 .lineDrawer .lineMenu button small{display:block}
 .library .lineHero{min-height:clamp(385px,51dvh,640px);background:#1b2830;overflow:hidden;border:1px solid var(--edge);box-shadow:none}
-.library .lineHero:before{left:32%;background:var(--lineArt) center 27%/cover no-repeat;clip-path:polygon(13% 0,100% 0,100% 100%,0 100%)}
+.library .lineHero .heroMedia{left:32%;--focus:50% 27%;clip-path:polygon(13% 0,100% 0,100% 100%,0 100%)}
 .library .lineHero:after{background:var(--grid);inset:0 59% 0 0;clip-path:polygon(0 0,100% 0,78% 100%,0 100%);opacity:.8}
 .library .lineCaption{width:40%;min-width:0;padding:28px 3% 34px 4%;margin:0;text-shadow:none}
 .lineId img{width:42px;height:42px}
@@ -386,7 +386,7 @@ header nav .on:after{box-shadow:none}
 .storyCover h1{max-width:53%}
 .paper .chapterHero:before{background:var(--chapter) center 25%/cover;left:46%;opacity:.15;clip-path:polygon(15% 0,100% 0,100% 100%,0 100%)}
 @media(max-width:1000px){
- .library .lineHero:before{left:42%}
+ .library .lineHero .heroMedia{left:42%}
  .library .lineCaption{width:50%}
  .library .lineHero:after{right:50%}
  .storyStrip{grid-auto-columns:calc((100% - 18px)/4);gap:6px}
@@ -402,7 +402,7 @@ header nav .on:after{box-shadow:none}
  .hubTop .modes button{flex:auto;padding:7px;font-size:.85rem}
  .hubTop .last{width:100%}
  .library .lineHero{min-height:0;display:block;padding-top:clamp(166px,50vw,270px)}
- .library .lineHero:before{inset:0 0 auto;height:clamp(166px,50vw,270px);clip-path:none;background-position:center 24%}
+ .library .lineHero .heroMedia{inset:0 0 auto;height:clamp(166px,50vw,270px);clip-path:none;background-position:center 24%}
  .library .lineHero:after{inset:50% 0 0;clip-path:none;z-index:-3}
  .library .lineCaption{width:100%;padding:17px 5% 20px}
  .lineCaption .lineId{position:absolute;top:12px;left:0;background:#13212ade;padding:7px 14px;gap:7px}
@@ -421,23 +421,17 @@ header nav .on:after{box-shadow:none}
  .storyStrip:has(>button:nth-child(2):last-child){grid-template-rows:1fr}
  .lineDrawer .railTop{display:flex}
 }
-@keyframes revealPanel{from{opacity:.45;transform:translateY(5px)}to{opacity:1;transform:none}}
-@keyframes indexPulse{from{transform:scaleX(.05)}to{transform:scaleX(1)}}
-@media(prefers-reduced-motion:no-preference){
- html:not(.quiet) :is(.lineCaption,.starBio,.filePage[open]>div,.lineDrawer[open] .lineRail,.storyCover,dialog[open]){animation:revealPanel .2s ease-out}
- html:not(.quiet) header nav .on:after{transform-origin:left;animation:indexPulse .24s ease-out}
-}
 .quiet *, .quiet *:before,.quiet *:after{animation:none!important;transition:none!important}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 
 .storyStrip button[aria-pressed=true] small{color:#1c393b}
 .lineCaption p{white-space:normal;overflow-wrap:anywhere}
-@media(min-width:721px) and (max-width:1000px){.library .lineHero:before{background-position:35% 20%}.library .lineCaption{padding-right:6%}}
+@media(min-width:721px) and (max-width:1000px){.library .lineHero .heroMedia{--focus:35% 20%}.library .lineCaption{padding-right:6%}}
 @media(max-width:720px){
  .lineCaption .lineId{position:static;background:none;padding:0;margin-bottom:12px}
  .lineCaption .lineId span{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
  .lineId img{width:24px;height:24px}
- .library .lineHero:before{background-position:center 18%}
+ .library .lineHero .heroMedia{--focus:50% 18%}
  .lineCaption p{font-size:.83rem}
  .storyStrip button{min-height:70px}
 }

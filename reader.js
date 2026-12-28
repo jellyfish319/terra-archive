@@ -68,9 +68,11 @@ function render(){
  if((r==='event'&&!E[a])||(['person','rel'].includes(r)&&!DB.cast[a]))r=''
  route=r
  if(r==="person"&&a===16&&/[012]$/.test(location.hash.split("/")[4]||"")){st.form=+location.hash.split("/")[4];save()}
+ TerminalUI.cancelBoot()
  bar();window.scrollTo(0,0)
  if(r==='read'&&S[a])return read(S[a],Number.isInteger(b)&&b>=0?b:undefined)
  let fn={cinema:cinema,world:()=>factions(i),event:()=>eventPage(a),person:()=>person(a,b||0),rel:()=>graphPage(i==null?1:a),time:()=>timeline(i),gallery:()=>gallery(i===undefined?null:a),shelf,find:()=>head('SEARCH','통합 검색')+'<input id="q" type="search" placeholder="마리아, MN-1, 기사…" aria-label="통합 검색" oninput="debounceSearch()"><div id="results"></div>'}
+ main.classList.remove("archiveBoot")
  main.innerHTML=fn[r]?'<div class="wrap inner">'+fn[r]()+'</div>':home()
  if($('#listings')){switchGroup(r==='library'&&labels[i]?i:libraryGroup)}
  if(r==='person'&&b===1&&location.hash.split('/')[3]){let el=document.querySelectorAll('details')[Number(location.hash.split('/')[3])-1];if(el){el.open=true;el.scrollIntoView()}}

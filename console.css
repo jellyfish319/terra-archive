@@ -1,0 +1,73 @@
+/* Terra Archive — terminal motion. The static layout remains the reduced-motion state. */
+:root{--settle:cubic-bezier(.19,.78,.26,1);--panel-time:360ms}
+.archiveBoot{width:min(80%,420px);margin:0 auto;padding-top:38vh}
+.archiveBoot:before{content:"TERRA  /  ARCHIVE";color:var(--g);font:500 1.15rem var(--display);letter-spacing:.18em}
+.bootStatus{color:var(--m);font-size:.94rem}
+.bootRail{position:relative;display:flex;gap:5px;width:min(100%,420px);margin:20px 0 0;overflow:hidden}
+.bootRail i{flex:1;background:var(--color-line);height:4px}
+.bootRail .done{background:var(--g)}
+.bootRail:after{content:"";display:block;position:absolute;inset:0 auto 0 0;width:22%;background:var(--g)}
+.heroMedia{overflow:hidden;background-color:var(--rail);pointer-events:none}
+.heroMedia img{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:var(--focus,50% 27%)}
+.heroMedia img:not(.ready,.held){visibility:hidden}
+.heroMedia:not(:has(.ready,.held)),.heroMedia.missing{background:var(--grid),var(--rail)}
+.heroMedia:not(:has(.ready,.held)):not(.missing):after{content:"";position:absolute;left:40%;top:50%;height:10px;width:56px;background:var(--ticks)}
+.heroMedia img.ready{z-index:1}
+.pressMark{position:fixed;z-index:10000;pointer-events:none;width:21px;height:21px;margin:-11px 0 0 -11px;rotate:45deg;border:2px solid #effffb;outline:1px solid #17272999}
+.starNode .face{position:relative}
+.starNode[aria-pressed=true] .face:after{content:"";position:absolute;inset:0;border:1px solid var(--g);border-radius:50%;pointer-events:none;opacity:0}
+@keyframes openPanel{from{translate:-18px 0;opacity:.32}to{translate:0 0;opacity:1}}
+@keyframes openSide{from{translate:22px 0;opacity:.22}to{translate:0 0;opacity:1}}
+@keyframes openItem{from{translate:0 10px;opacity:0}to{translate:0 0;opacity:1}}
+@keyframes revealArt{
+ from{clip-path:polygon(0 0,0 0,0 100%,0 100%);opacity:.3}
+ to{clip-path:polygon(0 0,112% 0,100% 100%,0 100%);opacity:1}
+}
+@keyframes passLine{from{transform:translateX(-105%)}to{transform:translateX(470%)}}
+@keyframes readout{from{opacity:.35;translate:-6px 0}to{opacity:1;translate:6px 0}}
+@keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes relay{from{opacity:.12;scale:.66}to{opacity:1;scale:1}}
+@keyframes lockOn{from{opacity:.92;scale:1}to{opacity:0;scale:1.34}}
+@keyframes register{from{opacity:1;scale:.46}to{opacity:0;scale:1.38}}
+@keyframes indexPulse{from{scale:0 1}to{scale:1 1}}
+@media(prefers-reduced-motion:no-preference){
+ .bootRail:after{animation:passLine 1.1s ease-in-out infinite}
+ .heroMedia:not(:has(.ready,.held)):after{animation:readout .75s ease-in-out infinite alternate}
+ .pressMark{animation:register 260ms ease-out both}
+ header nav .on:after{transform-origin:left;animation:indexPulse 310ms var(--settle)}
+ :is(button,a,summary):active:not(.starNode){filter:brightness(1.18);box-shadow:inset 0 -3px var(--g)}
+ .lineActions a:active,button.primary:active,.lineDrawer summary:active{scale:.97}
+ .lineActions a,.lineActions svg,.lineDrawer summary svg:last-child{transition:translate .2s ease,scale .15s ease,transform .24s ease}
+ .lineActions a:is(:hover,:focus-visible) svg{translate:3px 0}
+ .lineDrawer[open] .lineRail,dialog[open],.filePage[open]>div{animation:openItem 260ms var(--settle) backwards}
+ /* Route elements move independently so sticky controls keep their own viewport. */
+ main>.inner:not(:has(.split,.networkView,.paper,.stage)),.hubTop,.split>.portrait,.graphBar{
+  animation:openPanel var(--panel-time) var(--settle) backwards
+ }
+ .split>section,.starBio,.storyCover,.chapterHero{animation:openSide var(--panel-time) var(--settle) backwards}
+ .starArt,.storyStrip,.library .filters{animation:openItem 320ms var(--settle) 70ms backwards}
+ .heroMedia img.ready{animation:revealArt 470ms cubic-bezier(.24,.65,.27,1) backwards}
+ .lineCaption>*{animation:openPanel 340ms var(--settle) backwards}
+ .lineCaption .lineStats{animation-delay:42ms}
+ .lineCaption h1{animation-delay:85ms}
+ .lineCaption .originTitle,.lineCaption p{animation-delay:128ms}
+ .lineCaption .lineActions{animation-delay:168ms}
+ .storyStrip button[aria-pressed=true] span{animation:openItem .25s var(--settle) backwards}
+ .storyCover>:is(h1,p),.albums>a:nth-child(-n+4),.tiles>.tile:nth-child(-n+4){animation:openItem 300ms var(--settle) backwards}
+ :is(.tiles,.albums,.storyCover)>:nth-child(2){animation-delay:42ms}
+ :is(.tiles,.albums,.storyCover)>:nth-child(3){animation-delay:84ms}
+ :is(.tiles,.albums,.storyCover)>:nth-child(4){animation-delay:126ms}
+ /* Animate faces about their measured centres, never the node positions. */
+ #networkMap:not(.searching) .starCenter .face{animation:relay 265ms var(--settle) backwards}
+ #networkMap:not(.searching) .starWheel path{
+  stroke-dasharray:1 1;animation:trace 320ms ease-out calc(80ms + var(--order)*32ms) backwards
+ }
+ #networkMap:not(.searching) button.starNode .face{animation:relay 235ms var(--settle) calc(214ms + var(--order)*32ms) backwards}
+ #networkMap:not(.searching) button.starNode :is(b,em){animation:openItem 235ms var(--settle) calc(263ms + var(--order)*32ms) backwards}
+ .starWheel path{transition:stroke .18s}
+ .starNode[aria-pressed=true] .face:after{animation:lockOn .42s ease-out}
+ .searching :is(.starBio,.starArt),.searching .starNode[aria-pressed=true] .face:after{animation:none}
+}
+@media(max-width:720px){
+ @keyframes openSide{from{opacity:.3;translate:0 12px}to{opacity:1;translate:0 0}}
+}

@@ -162,8 +162,19 @@ function alignStrip(el,focus=false){
 }
 function pickStory(i){
  const el=$('#lineFeature')
- el.innerHTML=lineHero(libraryGroup,i)
+ const button=el.querySelector('[data-choice="'+i+'"]')
+ if(!button||button.getAttribute('aria-pressed')==='true')return
+ el.querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed','false')
+ button.setAttribute('aria-pressed','true')
+ updateHero(el,libraryGroup,i)
  alignStrip(el,true)
+}
+function updateHero(el,group,i){
+ const previous=el.querySelector('.heroMedia img.ready')||el.querySelector('.heroMedia img.held')
+ const html=lineHero(group,i)
+ if(i==null)el.innerHTML=html
+ else el.querySelector('.lineHero').outerHTML=html
+ TerminalUI.illustration(el,previous)
 }
 function lineHero(group,selected){
  const [code,title,region]=linesOfStory[group]
@@ -176,15 +187,15 @@ function lineHero(group,selected){
  const img=covers[key]||storyIndex.lines[group].background
  const num=n=>String(n+1).padStart(2,'0')
  const subtitle=['가문의 이름을 지키기 위해 마리아가 기사 경기장에 선다.','소나와 감염자 기사들이 피누스 실베스트리스의 깃발 아래 모인다.','빛의 기사가 돌아온 대기사령. 특별 토너먼트의 막이 오른다.','석양 아래, 무에나가 오래된 흔적을 따라 길을 나선다.'][key]||storyIndex.art[e.key]?.[2]?.trim().split(/\n|(?<=[.!?])\s/)[0]
- const choices=entries.map((i,j)=>`<button style="--col:${Math.floor(j/4)*2+j%2+1};--row:${Math.floor(j%4/2)+1}" onclick="pickStory(${i})" aria-pressed="${key===i}">${covers[i]?pic(covers[i]):''}<span><small>${num(j)}　/　${list(i).length}편</small>${eTitle(i)}</span></button>`).join('')
- return `<section class="lineHero" style="--lineArt:url(${img}.webp)">
+ const choices=selected!=null?null:entries.map((i,j)=>`<button data-choice="${i}" style="--col:${Math.floor(j/4)*2+j%2+1};--row:${Math.floor(j%4/2)+1}" onclick="pickStory(${i})" aria-pressed="${key===i}">${covers[i]?pic(covers[i]):''}<span><small>${num(j)}　/　${list(i).length}편</small>${eTitle(i)}</span></button>`).join('')
+ return `<section class="lineHero"><div class="heroMedia" aria-hidden="true"><img src="${img}.webp" alt="" fetchpriority="high"></div>
  <div class="lineCaption"><div class="lineId">${pic('storyline_'+code)}<span>${group==='main'?'MAIN STORY':'STORY LINE　/　'+code.toUpperCase()}<b>${group==='main'?'':esc(region)+'　·　'}${esc(title)}</b></span></div>
  <div class="lineStats">${labels[e.kind]}　 /　 ${dateOf(key)}　 /　 ${count(key)} / ${list(key).length}편</div>
  <h1>${eTitle(key)}</h1>${codes[key]?'<span class="originTitle">'+codes[key]+'</span>':''}
  ${subtitle&&subtitle.length<=74?'<p>'+esc(subtitle)+'</p>':''}
  <div class="lineActions">${link('event/'+key,'목차 열기'+icon('arrow-right'),'primary')}${link('read/'+target.num,icon('play')+(st.done[target.id]?'다시 읽기':target.id in st.pos?'이어 읽기':'읽기 시작'),'quickRead')}</div></div>
  <span class="counter" aria-hidden="true">${code.toUpperCase()}　　 /　　 ${num(idx)}　—　${num(entries.length-1)}</span></section>
- ${entries.length>1?'<div class="storyStrip" role="group" aria-label="서사 순서" data-scroll-region>'+choices+'</div>':''}`
+ ${choices&&entries.length>1?'<div class="storyStrip" role="group" aria-label="서사 순서" data-scroll-region>'+choices+'</div>':''}`
 }
 function showLibrary(page=0){
 
@@ -195,7 +206,9 @@ function showLibrary(page=0){
  const heroGroup=!q&&routes[g]?g:''
  const hero=$('#lineFeature')
  if(hero.dataset.group!==heroGroup||heroGroup&&!hero.childElementCount){
-  hero.dataset.group=heroGroup;hero.innerHTML=heroGroup?lineHero(g):'';alignStrip(hero)
+  hero.dataset.group=heroGroup
+  if(heroGroup){updateHero(hero,g);alignStrip(hero)}
+  else hero.replaceChildren()
  }
  let items=E.filter(e=>(q?([e.title,codes[e.i],e.key,...list(e.i).map(s=>s.title+' '+s.code)].join(' ').toLowerCase().includes(q)):g==='all'||e.group===g||g===e.kind||g==='later'&&st.later.includes(e.key))&&(!$('#unread').checked||count(e.i)<list(e.i).length))
  if(!q&&routes[g])items.sort((x,y)=>(routes[g].indexOf(x.i)+1||999)-(routes[g].indexOf(y.i)+1||999))

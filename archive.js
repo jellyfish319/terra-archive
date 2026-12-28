@@ -61,10 +61,10 @@ const nodeLayouts=[
 function orbit(v,rows){
  if(!rows.length)return '<p>일치하는 인물이 없습니다.</p>'
  const coords=nodeLayouts[rows.length]
- const edges=coords.map(([x,y])=>`<path d="M50 50 L${x} ${y}"/>`).join('')
+ const edges=coords.map(([x,y],i)=>`<path pathLength="1" style="--order:${i}" d="M50 50 L${x} ${y}"/>`).join('')
  const nodes=rows.map(({j,label},i)=>{
   const [x,y]=coords[i]
-  return `<button class="starNode" style="left:${x}%;top:${y}%" aria-pressed="false" onclick="inspectPeer(${i})">${face(j)}<b>${esc(names[j])}</b><em>${esc(label)}</em></button>`
+  return `<button class="starNode" style="--order:${i};left:${x}%;top:${y}%" aria-pressed="false" onclick="inspectPeer(${i})">${face(j)}<b>${esc(names[j])}</b><em>${esc(label)}</em></button>`
  }).join('')
  return `<div class="starMap"><div class="starField"><div class="starWheel">
  <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><circle cx="50" cy="50" r="37" stroke-dasharray=".4 1"/><circle cx="50" cy="50" r="24"/>${edges}</svg>
