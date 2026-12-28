@@ -2,8 +2,26 @@
 const TerminalUI = (()=>{
  const root=document.documentElement
  const reduce=matchMedia('(prefers-reduced-motion: reduce)')
- const enabled=()=>!reduce.matches&&!root.classList.contains('quiet')
- try{root.classList.toggle('quiet',!!JSON.parse(localStorage.terra||'{}').quiet)}catch{}
+ const enabled=()=>!root.classList.contains('quiet')&&(!reduce.matches||root.classList.contains('forceMotion'))
+ function configure(pref){
+  root.classList.toggle('quiet',!!pref.quiet)
+  root.classList.toggle('forceMotion',!!pref.forceMotion&&!pref.quiet)
+  const preview=document.getElementById('previewMotion')
+  if(preview)preview.disabled=!enabled()
+ }
+ try{configure(JSON.parse(localStorage.terra||'{}'))}catch{}
+ reduce.addEventListener('change',()=>{
+  const preview=document.getElementById('previewMotion')
+  if(preview)preview.disabled=!enabled()
+ })
+ async function cover(el){
+  const img=el?.querySelector('.coverImage')
+  if(!img)return
+  try{await img.decode()}catch{
+   if(!img.naturalWidth){el.remove();return}
+  }
+  if(el.isConnected)el.classList.add('ready')
+ }
  function boot(){
   const status=document.getElementById('status')
   if(!status)return
@@ -71,5 +89,5 @@ const TerminalUI = (()=>{
   mark.addEventListener('animationcancel',remove,{once:true})
   setTimeout(remove,450)
  },true)
- return {boot,cancelBoot,illustration}
+ return {boot,cancelBoot,illustration,cover,configure,enabled}
 })()

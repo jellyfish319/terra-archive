@@ -1,5 +1,5 @@
 /* Terra Archive — terminal motion. The static layout remains the reduced-motion state. */
-:root{--settle:cubic-bezier(.19,.78,.26,1);--panel-time:360ms}
+:root{--settle:cubic-bezier(.19,.78,.26,1);--panel-time:460ms}
 .archiveBoot{width:min(80%,420px);margin:0 auto;padding-top:38vh}
 .archiveBoot:before{content:"TERRA  /  ARCHIVE";color:var(--g);font:500 1.15rem var(--display);letter-spacing:.18em}
 .bootStatus{color:var(--m);font-size:.94rem}
@@ -30,7 +30,7 @@
 @keyframes lockOn{from{opacity:.92;scale:1}to{opacity:0;scale:1.34}}
 @keyframes register{from{opacity:1;scale:.46}to{opacity:0;scale:1.38}}
 @keyframes indexPulse{from{scale:0 1}to{scale:1 1}}
-@media(prefers-reduced-motion:no-preference){
+@media screen{
  .bootRail:after{animation:passLine 1.1s ease-in-out infinite}
  .heroMedia:not(:has(.ready,.held)):after{animation:readout .75s ease-in-out infinite alternate}
  .pressMark{animation:register 260ms ease-out both}
@@ -44,19 +44,20 @@
  main>.inner:not(:has(.split,.networkView,.paper,.stage)),.hubTop,.split>.portrait,.graphBar{
   animation:openPanel var(--panel-time) var(--settle) backwards
  }
- .split>section,.starBio,.storyCover,.chapterHero{animation:openSide var(--panel-time) var(--settle) backwards}
+ .split>section,.starBio,.chapterHero{animation:openSide var(--panel-time) var(--settle) backwards}
  .starArt,.storyStrip,.library .filters{animation:openItem 320ms var(--settle) 70ms backwards}
- .heroMedia img.ready{animation:revealArt 470ms cubic-bezier(.24,.65,.27,1) backwards}
+ .heroMedia img.ready,.coverArt.ready .coverImage{animation:revealArt 740ms cubic-bezier(.29,.63,.32,1) backwards}
  .lineCaption>*{animation:openPanel 340ms var(--settle) backwards}
  .lineCaption .lineStats{animation-delay:42ms}
  .lineCaption h1{animation-delay:85ms}
  .lineCaption .originTitle,.lineCaption p{animation-delay:128ms}
  .lineCaption .lineActions{animation-delay:168ms}
  .storyStrip button[aria-pressed=true] span{animation:openItem .25s var(--settle) backwards}
- .storyCover>:is(h1,p),.albums>a:nth-child(-n+4),.tiles>.tile:nth-child(-n+4){animation:openItem 300ms var(--settle) backwards}
- :is(.tiles,.albums,.storyCover)>:nth-child(2){animation-delay:42ms}
- :is(.tiles,.albums,.storyCover)>:nth-child(3){animation-delay:84ms}
- :is(.tiles,.albums,.storyCover)>:nth-child(4){animation-delay:126ms}
+ .coverInfo{animation:openPanel var(--panel-time) var(--settle) backwards}
+ .coverInfo>:is(h1,p,.coverActions),.albums>a:nth-child(-n+4),.tiles>.tile:nth-child(-n+4){animation:openItem 300ms var(--settle) backwards}
+ :is(.tiles,.albums,.coverInfo)>:nth-child(2){animation-delay:42ms}
+ :is(.tiles,.albums,.coverInfo)>:nth-child(3){animation-delay:84ms}
+ :is(.tiles,.albums,.coverInfo)>:nth-child(4){animation-delay:126ms}
  /* Animate faces about their measured centres, never the node positions. */
  #networkMap:not(.searching) .starCenter .face{animation:relay 265ms var(--settle) backwards}
  #networkMap:not(.searching) .starWheel path{
@@ -70,4 +71,60 @@
 }
 @media(max-width:720px){
  @keyframes openSide{from{opacity:.3;translate:0 12px}to{opacity:1;translate:0 0}}
+}
+
+/* Keep both source edges in view, independent of the synopsis length. */
+.banner.storyCover{min-height:0;padding:0;display:grid;grid-template-columns:minmax(0,40fr) minmax(0,60fr);background:#17232c var(--grid);align-items:stretch}
+.banner.storyCover:before,.banner.storyCover:after{content:none}
+.coverInfo{align-self:center;padding:clamp(24px,3.1vw,56px);overflow-wrap:anywhere}
+.coverInfo:only-child{grid-column:1/-1}
+.coverInfo small{font:500 .84rem var(--display);color:var(--g);letter-spacing:.07em}
+.storyCover .coverInfo h1{max-width:none;font-size:clamp(2rem,3.35vw,4rem);line-height:1.2;text-wrap:balance;margin:.36em 0}
+.storyCover .synopsis{width:auto;white-space:normal;max-width:54ch;text-shadow:none;line-height:1.8;text-wrap:pretty}
+.coverActions{display:flex;gap:8px;flex-wrap:wrap}
+.coverActions :is(a,button){margin:0;min-height:48px;padding:8px clamp(11px,1vw,18px);font-size:.94rem;gap:8px}
+.coverName{color:var(--g);font-weight:600}
+.storyCover button.coverArt{align-self:center;display:grid;place-items:center;position:relative;margin:0;padding:0;width:100%;min-width:0;cursor:zoom-in;background:none}
+.coverImage,.coverCrest{display:block;grid-area:1/1;width:100%;object-fit:contain;min-width:0;max-height:65vh}
+.coverArt:not(.ready) .coverImage{visibility:hidden}
+.coverArt:focus-visible{outline-offset:-3px}
+.soloCover .coverArt{background:#203039 var(--grid);align-self:stretch}
+.soloCover .coverImage{position:relative;height:clamp(350px,29vw,490px);padding:14px}
+.coverCrest{height:clamp(190px,19vw,340px);opacity:.1}
+.library .lineHero .heroMedia{left:40%;clip-path:none;background:var(--grid)}
+.library .lineHero:after{right:60%;clip-path:none}
+.heroMedia img{object-fit:contain;object-position:center}
+.library .lineHero .counter{right:auto;left:0;top:0;color:var(--m);padding:8px;background:none;font-size:.72rem}
+@media(max-width:1050px){
+ .library .lineHero .heroMedia{left:50%}
+ .library .lineHero .counter{display:none}
+ .banner.storyCover:not(.soloCover){grid-template-columns:1fr}
+ .storyCover:not(.soloCover) .coverArt{grid-row:1}
+ .coverInfo{padding:22px}
+ .storyCover .synopsis{max-width:none}
+ .banner.soloCover{grid-template-columns:1fr 1fr}
+}
+@media(max-width:720px){
+ .library .lineHero .heroMedia{left:0}
+ .library .lineHero .lineId{position:static;padding:0;background:none;margin-bottom:12px}
+ .banner.storyCover{grid-template-columns:1fr;border-left:0;border-bottom:2px solid var(--g)}
+ .storyCover .coverArt{grid-row:1}
+ .coverInfo{padding:18px 16px 22px}
+ .soloCover .coverImage{height:clamp(246px,72vw,326px);max-height:none}
+ .coverActions :is(a,button){flex:1 1 auto}
+}
+.effectOptions,.effectOptions label{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.effectOptions label{flex:auto}
+.effectOptions select{flex:auto;width:auto}
+#previewMotion:disabled{opacity:.58}
+#effectSample{height:4px;display:flex;gap:5px;margin:14px 0 20px}
+#effectSample i{flex:1;background:var(--g);transform-origin:left;animation:indexPulse 440ms ease-out backwards}
+#effectSample i:nth-child(2){animation-delay:155ms}
+#effectSample i:nth-child(3){animation-delay:310ms}
+#effectSample i:nth-child(4){animation-delay:465ms}
+@keyframes scanFrame{0%{left:0;opacity:0}12%{opacity:1}90%{opacity:.85}100%{left:calc(100% - 2px);opacity:0}}
+.coverArt.ready:after,.heroMedia:has(img.ready):before{content:"";position:absolute;pointer-events:none;z-index:2;inset:0 auto 0 0;width:2px;background:var(--g);opacity:0;animation:scanFrame 740ms cubic-bezier(.29,.63,.32,1)}
+
+@media(max-width:480px),(min-width:1051px) and (max-width:1360px){
+ .coverActions:has(>:nth-child(4)){display:grid;grid-template-columns:1fr 1fr}
 }

@@ -186,9 +186,24 @@ details p{line-height:1.85;padding:22px}
   const raw=Uint8Array.from(atob(secret.replaceAll('-','+').replaceAll('_','/')+'='),x=>x.charCodeAt(0))
   const sw=navigator.serviceWorker
   sw.onmessage=e=>{if(e.data==='resume'&&e.source===sw.controller)e.ports[0].postMessage(raw)}
-  await sw.register('sw.js')
+  const reg=await sw.register('sw.js',{updateViaCache:'none'})
   await sw.ready
   if(!sw.controller)await new Promise(resolve=>sw.addEventListener('controllerchange',resolve,{once:true}))
+  // Don't let a cached worker interpret a facial patch as an entire portrait.
+  const compatible=()=>new Promise(resolve=>{
+   const port=new MessageChannel()
+   port.port1.onmessage=e=>resolve(e.data===2)
+   sw.controller.postMessage('scene-format',[port.port2])
+   setTimeout(()=>resolve(false),1500)
+  })
+  if(!await compatible()){
+   await reg.update()
+   await sw.ready
+   for(let i=0;!await compatible();i++){
+    if(i>=8)throw Error('worker version')
+    await new Promise(resolve=>setTimeout(resolve,350))
+   }
+  }
   const channel=new MessageChannel()
   const ready=new Promise(resolve=>channel.port1.onmessage=e=>resolve(e.data))
   sw.controller.postMessage(raw,[channel.port2])

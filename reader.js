@@ -15,14 +15,23 @@ const mark=(s,n)=>s.id+':'+n
 let route,a,b,cur,line=0,query='',timer
 function go(path){if(location.hash=='#'+path)render();else location.hash=path}
 function openBox(t){dlg.innerHTML=btn('dlg.close()',icon('x'),'close','닫기')+t;dlg.showModal();}
-function transitions(enabled){
+function transitions(enabled,force=false){
  st.quiet=!enabled
- document.documentElement.classList.toggle('quiet',st.quiet)
+ st.forceMotion=enabled&&force
+ TerminalUI.configure(st)
  save()
 }
-document.documentElement.classList.toggle('quiet',!!st.quiet)
-function settings(){openBox(head('SETTINGS','환경 설정')+`<label class="motionSwitch"><input type="checkbox" onchange="transitions(this.checked)" ${st.quiet?'':'checked'}> 화면 전환 효과</label>`+updatePanel()+`<h3>리소스 정보</h3><p>한국 PC 설치본 · 대사 ${S.length}편, 삽화 및 배경<br>ArknightsAssets / kr · 장면 목록, 인사 파일, 모듈<br>비공식 개인용 자료실 · © Hypergryph / Yostar</p>`+btn('backup()','기록 내보내기')+`<label>기록 복원 <input type="file" accept=".json" onchange="restore(this)"></label>`)}
+function settings(){
+ const motion=st.quiet?'off':st.forceMotion?'on':'system'
+ openBox(head('SETTINGS','환경 설정')+`<div class="effectOptions">
+ <label class="motionSwitch">화면 전환 효과<select onchange="transitions(this.value!=='off',this.value==='on')">
+ ${[['system','기기 설정 따르기'],['on','항상 켜기'],['off','끄기']].map(([k,t])=>`<option value="${k}" ${k===motion?'selected':''}>${t}</option>`).join('')}</select></label>
+ <button id="previewMotion" onclick="previewMotion()" ${TerminalUI.enabled()?'':'disabled'}>미리 보기</button></div>
+ <div id="effectSample" aria-hidden="true"></div>`+updatePanel()+`<h3>리소스 정보</h3><p>한국 PC 설치본 · 대사 ${S.length}편, 삽화 및 배경<br>ArknightsAssets / kr · 장면 목록, 인사 파일, 모듈<br>비공식 개인용 자료실 · © Hypergryph / Yostar</p>`+btn('backup()','기록 내보내기')+`<label>기록 복원 <input type="file" accept=".json" onchange="restore(this)"></label>`)}
 function backup(){let a=document.createElement('a');a.download='terra.json';a.href=URL.createObjectURL(new Blob([JSON.stringify(st)]));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500)}
+function previewMotion(){
+ $('#effectSample').innerHTML='<i></i><i></i><i></i><i></i>'
+}
 async function restore(el){try{let x=JSON.parse(await el.files[0].text());if(x.portraits)for(let k of Object.values(x.portraits))if(!/^char_[a-z0-9_+-]+$/i.test(k))throw Error();if(!x.pos||!x.marks||!x.done||!Array.isArray(x.fav))throw Error();if(confirm('현재 읽기 기록과 메모를 바꿀까요?')){localStorage.terra=JSON.stringify(x);location.reload()}}catch{alert('기록 파일을 확인해 주세요.')}}
 const sectionLabels=['STORY','OPERATOR','NETWORK','FACTION','TIMELINE','GALLERY','LIBRARY']
 function bar(){
@@ -74,6 +83,7 @@ function render(){
  let fn={cinema:cinema,world:()=>factions(i),event:()=>eventPage(a),person:()=>person(a,b||0),rel:()=>graphPage(i==null?1:a),time:()=>timeline(i),gallery:()=>gallery(i===undefined?null:a),shelf,find:()=>head('SEARCH','통합 검색')+'<input id="q" type="search" placeholder="마리아, MN-1, 기사…" aria-label="통합 검색" oninput="debounceSearch()"><div id="results"></div>'}
  main.classList.remove("archiveBoot")
  main.innerHTML=fn[r]?'<div class="wrap inner">'+fn[r]()+'</div>':home()
+ if(r==='event')TerminalUI.cover(main.querySelector('.coverArt'))
  if($('#listings')){switchGroup(r==='library'&&labels[i]?i:libraryGroup)}
  if(r==='person'&&b===1&&location.hash.split('/')[3]){let el=document.querySelectorAll('details')[Number(location.hash.split('/')[3])-1];if(el){el.open=true;el.scrollIntoView()}}
  if(r==='person'&&DB.cast[a].npc){let tabs=$('.tabs');tabs.children[1].remove()}

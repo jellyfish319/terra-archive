@@ -422,7 +422,7 @@ header nav .on:after{box-shadow:none}
  .lineDrawer .railTop{display:flex}
 }
 .quiet *, .quiet *:before,.quiet *:after{animation:none!important;transition:none!important}
-@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){html:not(.forceMotion) *,html:not(.forceMotion) *:before,html:not(.forceMotion) *:after{animation:none!important;transition:none!important}}
 
 .storyStrip button[aria-pressed=true] small{color:#1c393b}
 .lineCaption p{white-space:normal;overflow-wrap:anywhere}
