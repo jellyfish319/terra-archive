@@ -51,7 +51,7 @@ function setToneLabel(){
 function navLinks(){
  return nav.map(([p,t,n])=>{
   const selected=route===p||(!p&&['event','read','library'].includes(route))||p==='gallery'&&route==='cinema'
-  return `<a href="#${p}" ${selected?'class="on" aria-current="page"':''}>${icon(n)}<span>${t}</span></a>`
+  return `<a href="#${p}" aria-label="${t}" title="${t}" ${selected?'class="on" aria-current="page"':''}>${icon(n)}<span>${t}</span></a>`
  }).join('')
 }
 function bar(){

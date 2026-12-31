@@ -152,7 +152,7 @@ function gallery(id){
   const items=E.filter(e=>hasArt(e.i)&&(!albumType||albumType===e.kind)&&(e.title+' '+(names[e.owner]||'')+' '+list(e.i).map(s=>s.code+' '+s.title).join(' ')).toLowerCase().includes(q)).sort((x,y)=>Number(x.kind==='record')-Number(y.kind==='record')||x.i-y.i)
   $('#albumGrid').innerHTML=head(items.length+' ALBUMS','스토리별 앨범')+'<div class="albums">'+items.slice(12*p,12*p+12).map(e=>{
    const [cg,bg]=album(e.i),cover=cg[0]?.[0]||bg.find(([k])=>!k.includes('black'))?.[0]||covers[e.i]||album(e.i)[2][0]?.[0]||bg[0]?.[0]
-   return link('gallery/'+e.i,pic(cover,'lazy')+'<b>'+eTitle(e.i)+'</b><small>'+esc(names[e.owner]||labels[e.kind])+'</small>')
+   return link('gallery/'+e.i,pic(cover,'lazy')+'<span class="frameCount" aria-label="이미지 '+(cg.length+bg.length+album(e.i)[2].length)+'장">'+icon('images')+(cg.length+bg.length+album(e.i)[2].length)+'</span><b>'+eTitle(e.i)+'</b><small>'+esc(names[e.owner]||labels[e.kind])+'</small>')
   }).join('')+'</div>'+paginate(p,Math.ceil(items.length/12),'albumFlip')
  }
  queueMicrotask(()=>{if($('#albumSelect'))showAlbums(albumPage)})
@@ -176,8 +176,12 @@ function search(){
  }
  for(const r of dated)if(has([r.when,r.title,r.note].join(' ')))sets[2].push(()=>link('time/world/'+r.e,esc(r.when)+'　'+esc(r.title),'row'))
  for(const r of evidence.links){
-  const x=personId(r.a),y=personId(r.b),k=byId.get(r.story).num
-  if(has([names[x],names[y],r.label,r.note].join(' ')))sets[2].push(()=>r.kind==='team'?link('world/'+r.group,esc(names[x]+' · '+names[y]+'　/　'+r.label),'row'):row(S[k],r.line,names[x]+' · '+names[y]+'　/　'+r.label+'　'+r.note))
+  const x=personId(r.a),y=r.guest||personId(r.b),name=r.guest||names[y]
+  if(has([names[x],name,r.label,r.note].join(' '))){
+   const id=r.guest?'g'+encodeURIComponent(y):y
+   sets[2].push(()=>link('rel/'+x+'/'+Object.keys(proofKinds).indexOf(r.kind)+'/'+id,'<b>'+esc(names[x]+' · '+name)+'</b><span>'+esc(r.label)+'</span>'+icon('chevron-right'),'row'))
+  }
+
  }
  for(const p of [...DB.people,...DB.forms.slice(1)])DB.books[p].forEach(([name,t],k)=>{
   const n=(name+t).toLowerCase().indexOf(q),form=DB.forms.indexOf(p),j=form<0?DB.people.indexOf(p):16

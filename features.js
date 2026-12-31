@@ -134,34 +134,103 @@ function relations(i){
  }))
 
  if(!allProofs.length&&!ss.length)return '<p>공개된 관계가 없습니다.</p>'
- const filter=`<div class="filterBar" id="peerFilters"><input type="search" id="peerQ" placeholder="인물 검색" aria-label="함께 등장한 인물" oninput="peerPage(0)"><select aria-label="이야기 필터" id="peerEvent" onchange="peerPage(0)"><option value="">전체 근거</option></select></div>`
- let active=buckets.findIndex(arr=>arr.length),primary=[],shared=false,page=0,rows=[]
- window.inspectPeer=index=>{
-  const map=$('#networkMap')
+// One selection drives the diagram, the index and the document inspector.
+ const filter=`<div class="filterBar" id="peerFilters"><label class="searchBox">${icon('search')}<input type="search" id="peerQ" placeholder="이름 또는 관계 검색" aria-label="이름 또는 관계 검색" oninput="peerPage(0)"></label><select aria-label="이야기 필터" id="peerEvent" onchange="peerPage(0)"><option value="">전체 근거</option></select></div>`
+ const saved=history.state?.network
+ const deep=location.hash.split('/')[3]
+ const state=saved?.owner===location.hash?saved:{}
+ if(state!==saved&&route==='rel'&&deep){
+  try{state.picked=deep.startsWith('g')?decodeURIComponent(deep.slice(1)):+deep;state.mode=b}catch{}
+ }
+ let active=buckets.findIndex(arr=>arr.length),primary=[],shared=false,page=0,rows=[],pairs=[],picked=state.picked
+ let table=state.table??false
+ const size=6
+ const memo=()=>history.replaceState({...history.state,network:{owner:location.hash,mode:active,table,picked,q:$('#peerQ').value,event:$('#peerEvent').value}},'')
+ const map=()=>$('#networkMap')
+ const sync=(index)=>{
   const row=rows[index]
+  if(!row)return
+  picked=row.j
   window.viewProofs=()=>showProofs(row.proofs)
-  map.querySelectorAll('button.starNode').forEach((el,n)=>el.setAttribute('aria-pressed',String(index===n)))
-  map.querySelectorAll('svg path').forEach((el,n)=>el.classList.toggle('lit',index===n))
-  map.querySelector('.starMap').style.setProperty('--scene',row.k==null||row.proofs?.[0]?.kind==='team'?'none':'url('+covers[S[row.k].e]+'.webp)')
-  map.querySelector('.starInfo').innerHTML=peerInfo(v,row)
+  map().querySelectorAll('button.starNode,button.peerItem').forEach((el,n)=>el.setAttribute('aria-pressed',String(index===n)))
+  map().querySelectorAll('.starWheel svg path').forEach((el,n)=>el.classList.toggle('lit',index===n))
+  const panel=map().querySelector('.starInfo')
+  panel.innerHTML=peerInfo(v,row)+(shared?peerRows([row.group]):'')
+  const item=map().querySelector('.peerItem[aria-pressed=true]')
+  if(item){
+   const box=item.parentElement
+   if(item.offsetTop<box.scrollTop||item.offsetTop+item.offsetHeight>box.scrollTop+box.clientHeight)
+    box.scrollTop=item.offsetTop-box.clientHeight/2+item.offsetHeight/2
+  }
+  memo()
+ }
+ window.inspectPeer=sync
+ window.setPeerMode=value=>{
+  if(table===value)return
+  table=value
+  peerPage()
  }
  window.peerPage=n=>{
-  page=n
-  const event=$('#peerEvent').value,q=$('#peerQ').value.trim()
-  const pairs=shared?peerData(ss,v,event,q):primary.filter(r=>(alias[r.j]||[r.j]).some(name=>name.includes(q))||r.label.includes(q)).map(r=>{if(!event)return r;const proofs=r.proofs.filter(p=>p.k==null?event==='file':S[p.k].e===+event);return proofs.length?{...r,proofs,k:proofs[0].k,n:proofs[0].line,label:proofs[0].label}:null}).filter(Boolean)
-  const slice=pairs.slice(page*6,page*6+6)
-  rows=shared?slice.map(([j,group])=>({j,label:'동시 등장 '+group.length+'편',k:group[0].num,n:group[0].byActor.get(j).direct[0]})):slice
-  $('#networkMap').innerHTML=orbit(v,rows)
-  $('#mapPages').innerHTML=paginate(page,Math.ceil(pairs.length/6),'peerPage')
-  $('#peerList').innerHTML=shared&&rows.length?peerRows(slice):''
-  const map=$('#networkMap')
-  map.classList.toggle('searching',!!q)
-  alignNetwork(map)
-  if(rows.length)inspectPeer(0)
+  const event=$('#peerEvent').value,q=$('#peerQ').value.trim().toLowerCase()
+  pairs=shared?peerData(ss,v,event,q).map(group=>{
+    const [j,stories]=group
+    return {group,j,label:'동시 등장 '+stories.length+'편',k:stories[0].num,n:stories[0].byActor.get(j).direct[0]}
+  }):primary.filter(r=>[...(alias[r.j]||[r.j]),...(DB.cast[r.j]?.scoped||[]),DB.cast[r.j]?.en||'',r.label].some(t=>String(t).toLowerCase().includes(q))).map(r=>{
+    if(!event)return r
+    const proofs=r.proofs.filter(p=>p.k==null?event==='file':S[p.k].e===+event)
+    return proofs.length?{...r,proofs,k:proofs[0].k,n:proofs[0].line,label:proofs[0].label}:null
+  }).filter(Boolean)
+  const at=pairs.findIndex(r=>r.j===picked)
+  const max=Math.ceil(pairs.length/size)
+  page=Math.max(0,Math.min(max-1,n??Math.floor(at/size)))
+  rows=table?pairs:pairs.slice(page*size,(page+1)*size)
+  const view=map()
+  graphObserver?.disconnect()
+  view.classList.toggle('searching',!!q)
+  view.innerHTML=!rows.length?`<div class="noMatch">일치하는 인물이 없습니다.${btn('resetPeers()','필터 초기화','ghost')}</div>`:table?peerTable(rows):orbit(v,rows)
+  $('#mapPages').innerHTML=table||max<2?'':`<button aria-label="이전 인물" onclick="peerPage(${page-1})" ${page===0?'disabled':''}>${icon('arrow-left')}</button><span>${page+1} / ${max}</span><button aria-label="다음 인물" onclick="peerPage(${page+1})" ${page===max-1?'disabled':''}>${icon('arrow-right')}</button>`
+  $('#peerCount').textContent=pairs.length+'명'
+  document.querySelectorAll('.networkModes button').forEach((el,i)=>el.setAttribute('aria-pressed',String(i===Number(table))))
+  if(!rows.length){view.onkeydown=null;memo();return}
+  if(!table)alignNetwork(view)
+  sync(Math.max(0,rows.findIndex(r=>r.j===picked)))
+  view.onkeydown=e=>{
+   if(!e.target.matches('button.starNode,button.peerItem'))return
+   const step={ArrowUp:-1,ArrowLeft:-1,ArrowDown:1,ArrowRight:1}[e.key]
+   if(!step)return
+   e.preventDefault();e.stopPropagation()
+   const nodes=[...view.querySelectorAll('button.starNode,button.peerItem')]
+   let k=nodes.indexOf(e.target)+step
+   // Follow visual direction. DOM order is evidence rank, not screen order.
+   if(!table&&getComputedStyle(e.target).position==='absolute'){
+    const horizontal=e.key==='ArrowRight'||e.key==='ArrowLeft'
+    const from=e.target.getBoundingClientRect()
+    let best=Infinity
+    k=-1
+    nodes.forEach((node,i)=>{
+     const r=node.getBoundingClientRect()
+     const dx=r.x+r.width/2-from.x-from.width/2,dy=r.y+r.height/2-from.y-from.height/2
+     const forward=step*(horizontal?dx:dy),side=Math.abs(horizontal?dy:dx)
+     const score=forward+3*side
+     if(forward>1&&score<best){best=score;k=i}
+    })
+    if(k<0&&!horizontal)return
+   }
+   if(!nodes[k]&&!table){
+    if(page+step<0||page+step>=max)return
+    peerPage(page+step)
+    k=step>0?0:rows.length-1
+   }
+   const next=(k+rows.length)%rows.length
+   sync(next)
+   view.querySelectorAll('button.starNode,button.peerItem')[next].focus()
+
+  }
  }
- window.drawNetwork=mode=>{
-  shared=mode<0;primary=buckets[mode]||[]
-  $('#peerFilters').hidden=!shared&&primary.length<=6;$('#peerQ').value='';$('#peerEvent').value=''
+ window.resetPeers=()=>{$('#peerQ').value='';$('#peerEvent').value='';peerPage(0);$('#peerQ').focus()}
+ window.drawNetwork=(mode,restore=false)=>{
+  active=mode;shared=mode<0;primary=buckets[mode]||[]
+  $('#peerQ').value=restore?state.q||'':''
   document.querySelectorAll('#networkToggle button').forEach(el=>{
    const current=el.dataset.shared===String(mode)
    el.classList.toggle('on',current)
@@ -171,15 +240,24 @@ function relations(i){
   const unique=[...new Set(items)]
   $('#peerEvent').hidden=!shared&&(unique.length<2||Object.keys(proofKinds)[mode]==='team')
   $('#peerEvent').innerHTML='<option value="">전체 근거</option>'+unique.map(k=>k==='file'?'<option value="file">파일 · 대사</option>':`<option value="${k}">${eTitle(k)}</option>`).join('')
-  peerPage(0)
+  if(restore&&state.event&&unique.map(String).includes(state.event))$('#peerEvent').value=state.event
+  peerPage()
  }
- queueMicrotask(()=>{if($('#networkMap'))drawNetwork(active)})
- return '<div class="networkView"><div class="networkHeader"><div class="switches" id="networkToggle">'+buckets.map((arr,k)=>arr.length?`<button data-shared="${k}" onclick="drawNetwork(${k})">${Object.values(proofKinds)[k]} ${arr.length}</button>`:'').join('')+(ss.length?'<button data-shared="-1" onclick="drawNetwork(-1)">동시 등장</button>':'')+'</div>'+filter+'<div id="mapPages"></div></div><div id="networkMap"></div><div id="peerList"></div></div>'
+ queueMicrotask(()=>{
+  if(!map())return
+  const initial=(buckets[state.mode]?.length||(state.mode===-1&&ss.length))?state.mode:active
+  drawNetwork(initial,true)
+ })
+ const toggle=buckets.map((arr,k)=>arr.length?`<button data-shared="${k}" onclick="drawNetwork(${k})">${Object.values(proofKinds)[k]} <span>${arr.length}</span></button>`:'').join('')+(ss.length?'<button data-shared="-1" onclick="drawNetwork(-1)">동시 등장</button>':'')
+ return `<div class="networkView"><div class="networkHeader"><div class="switches" id="networkToggle" role="group" aria-label="관계 분류">${toggle}</div>
+ <div class="networkTools">${filter}<span id="peerCount" aria-live="polite"></span><div id="mapPages"></div>
+ <div class="networkModes" role="group" aria-label="관계 표시 방식"><button onclick="setPeerMode(false)" aria-label="그래프" title="그래프">${icon('network')}<span>그래프</span></button><button onclick="setPeerMode(true)" aria-label="목록" title="목록">${shellIcon('M4 6h2m4 0h10M4 12h2m4 0h10M4 18h2m4 0h10')}<span>목록</span></button></div></div></div><div id="networkMap"></div></div>`
 }
+
 function peerData(ss,v,event,q){
  const map=new Map()
  for(let s of ss)if(event===''||+event===s.e)for(let j of s.speakers){
- if(v===j||!alias[j].some(n=>n.includes(q)))continue
+ if(v===j||![...alias[j],DB.cast[j]?.en||""].some(n=>n.toLowerCase().includes(q)))continue
  if(!map.has(j))map.set(j,[])
  map.get(j).push(s)
  }

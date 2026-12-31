@@ -53,20 +53,25 @@ function connections(v){
  return [...rows.values()]
 }
 const nodeLayouts=[
- [],[[76,50]],[[22,50],[78,50]],[[24,26],[24,74],[81,50]],
+ [],[[72,50]],[[17,50],[83,50]],[[24,26],[24,74],[81,50]],
  [[25,23],[25,77],[75,23],[75,77]],
- [[27,20],[27,80],[13,50],[76,23],[76,77]],
- [[27,20],[27,80],[13,50],[73,20],[87,50],[73,80]]
+ [[27,17],[27,77],[13,50],[76,23],[76,77]],
+ [[27,17],[27,77],[13,50],[73,17],[87,50],[73,77]]
 ]
+function peerTable(rows){
+ return '<div class="starMap tableMap"><div class="peerTable" data-scroll-region role="group" aria-label="인물 목록">'+rows.map(({j,label,proofs},i)=>
+  `<button class="peerItem" aria-pressed="false" onclick="inspectPeer(${i})">${typeof j==="string"?'<span class="face guestFace">'+esc(j.slice(0,1))+'</span>':face(j)}<b>${esc(names[j]??j)}</b><span>${esc(label)}</span><small>${proofs?proofs.length+'건':''}</small></button>`
+ ).join('')+'</div><div class="starInfo" aria-live="polite"></div></div>'
+}
 function orbit(v,rows){
  if(!rows.length)return '<p>일치하는 인물이 없습니다.</p>'
  const coords=nodeLayouts[rows.length]
  const edges=coords.map(([x,y],i)=>`<path pathLength="1" style="--order:${i}" d="M50 50 L${x} ${y}"/>`).join('')
  const nodes=rows.map(({j,label},i)=>{
   const [x,y]=coords[i]
-  return `<button class="starNode" style="--order:${i};left:${x}%;top:${y}%" aria-pressed="false" onclick="inspectPeer(${i})">${typeof j==="string"?'<span class="face guestFace">'+esc(j.slice(0,1))+'</span>':face(j)}<b>${esc(names[j]??j)}</b><em>${esc(label)}</em></button>`
+  return `<button class="starNode" ${y===50?"data-mid":""} style="--order:${i};--x:${x}%;top:${y}%" aria-pressed="false" onclick="inspectPeer(${i})">${typeof j==="string"?'<span class="face guestFace">'+esc(j.slice(0,1))+'</span>':face(j)}<b>${esc(names[j]??j)}</b><em>${esc(label)}</em></button>`
  }).join('')
- return `<div class="starMap"><div class="starField"><div class="starWheel">
+ return `<div class="starMap"><div class="starField"><div class="starWheel" data-count="${rows.length}">
  <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><circle cx="50" cy="50" r="37" stroke-dasharray=".4 1"/><circle cx="50" cy="50" r="24"/>${edges}</svg>
  ${link('person/'+v,face(v)+'<b>'+esc(names[v])+'</b>','starNode starCenter')}${nodes}</div></div><div class="starInfo" aria-live="polite"></div></div>`
 }

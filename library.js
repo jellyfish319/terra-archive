@@ -129,7 +129,7 @@ function libraryTabs(){
 function switchGroup(g){
  if(route==='library'&&location.hash!=='#library/'+g)history.replaceState(null,'','#library/'+g)
  const root=$('.library'),same=root.dataset.line===g
- if($('.lineDrawer'))$('.lineDrawer').open=false
+ if(!wideShelf.matches&&$('.lineDrawer'))$('.lineDrawer').open=false
  libraryGroup=g
  if(!same){$('#libq').value='';$('#sort').selectedIndex=0;$('#unread').checked=false}
  for(const b of root.querySelectorAll('button[data-line]')){
@@ -186,10 +186,10 @@ function lineHero(group,selected){
  const img=covers[key]||storyIndex.lines[group].background
  const num=n=>String(n+1).padStart(2,'0')
  const subtitle=['가문의 이름을 지키기 위해 마리아가 기사 경기장에 선다.','소나와 감염자 기사들이 피누스 실베스트리스의 깃발 아래 모인다.','빛의 기사가 돌아온 대기사령. 특별 토너먼트의 막이 오른다.','석양 아래, 무에나가 오래된 흔적을 따라 길을 나선다.'][key]||storyIndex.art[e.key]?.[2]?.trim().split(/\n|(?<=[.!?])\s/)[0]
- const choices=selected!=null?null:entries.map((i,j)=>`<button data-choice="${i}" onclick="pickStory(${i})" aria-pressed="${key===i}"><small>${num(j)}</small>${covers[i]?pic(covers[i]):''}<span>${eTitle(i)}</span></button>`).join('')
+ const choices=selected!=null?null:entries.map((i,j)=>`<button data-choice="${i}" onclick="pickStory(${i})" aria-pressed="${key===i}"><small>${num(j)}</small><span>${eTitle(i)}</span></button>`).join('')
  return `<section class="lineHero"><div class="heroMedia" aria-hidden="true"><img src="${img}.webp" alt="" fetchpriority="high"></div>
  <div class="lineCaption">
- <div class="lineId">${pic('storyline_'+code)}<b>${esc(region)}　·　${esc(title)}</b></div>
+ <div class="lineId"><span>${num(idx)} / ${String(entries.length).padStart(2,"0")}</span>${pic('storyline_'+code)}<b>${esc(region)}　·　${esc(title)}</b></div>
  <h1>${eTitle(key)}</h1>
  <div class="lineStats">${labels[e.kind]}　·　${dateOf(key)?dateOf(key)+'　·　':''}${count(key)} / ${list(key).length}편</div>
  ${subtitle&&subtitle.length<=74?'<p>'+esc(subtitle)+'</p>':''}
@@ -222,9 +222,11 @@ function showLibrary(page=0){
  $('#listings').innerHTML=(path?listTitle:listTitle.replaceAll('h2>','h1>'))+related+(view.length?'<div class="tiles">'+view.map(card).join('')+'</div>':g==='later'?'이벤트 상세에서 읽을 목록에 추가하세요.':'조건에 맞는 기록이 없습니다.')+paginate(page,Math.ceil(items.length/pageSize),'libFlip')+(path&&records.length?head('RECORDS','관련 개인 기록')+'<div class="tiles">'+records.map(card).join('')+'</div>':'')
 }
 function libFlip(n){showLibrary(n);$('.filters').scrollIntoView()}
+const wideShelf=matchMedia('(min-width:1120px)')
+wideShelf.addEventListener('change',()=>{const rail=$('.lineDrawer');if(rail)rail.open=wideShelf.matches})
 function home(){
  let s=S.find(x=>x.id===st.last)
- return `<div class="library"><div class="wrap"><div class="hubTop"><details class="lineDrawer" ontoggle="if(this.open)centerLine()"><summary>${icon('book-open')} 서사 목록 ${icon('chevron-down')}</summary>${lineMenu()}</details><div class="modes">${btn('viewMode(0)','서사','on')}${btn('viewMode(1)','진행 상황')}</div>${s?link('read/'+s.num,icon('play')+'이어 읽기　'+s.code+' · '+esc(s.title),'last'):''}</div><div class="board"><section><div id="lineFeature"></div>${libraryTabs()}</section></div></div></div>`
+ return `<div class="library"><div class="wrap"><details class="lineDrawer" ${wideShelf.matches?"open":""} ontoggle="if(this.open)centerLine()"><summary>${icon('book-open')} 서사 목록 ${icon('chevron-down')}</summary>${lineMenu()}</details><div class="hubTop"><h2>서사 수록</h2><div class="modes">${btn('viewMode(0)','서사','on')}${btn('viewMode(1)','진행 상황')}</div>${s?link('read/'+s.num,icon('play')+'이어 읽기　'+s.code+' · '+esc(s.title),'last'):''}</div><div class="board"><section><div id="lineFeature"></div>${libraryTabs()}</section></div></div></div>`
 }
 function later(i){let k=E[i].key;st.later=st.later.includes(k)?st.later.filter(v=>v!==k):[k,...st.later];save();render()}
 function eventPage(i){
@@ -300,10 +302,10 @@ async function motion(id){
 }
 
 document.addEventListener('click',e=>{
- const d=$('.lineDrawer[open]')
+ const d=!wideShelf.matches&&$('.lineDrawer[open]')
  if(d&&!d.contains(e.target))d.open=false
 })
 document.addEventListener('keydown',e=>{
- const d=$('.lineDrawer[open]')
+ const d=!wideShelf.matches&&$('.lineDrawer[open]')
  if(e.key==='Escape'&&d){e.stopPropagation();d.open=false;d.querySelector('summary').focus()}
 })
