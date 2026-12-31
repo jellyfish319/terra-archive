@@ -1,18 +1,33 @@
 const proofsByPerson=new Map()
 const personId=id=>identity(DB.people.indexOf(id))
 const proofKinds={curated:'주요 관계',scene:'사건별 관계',team:'공통 소속',interaction:'직접 대화'}
+// File evidence is independent of chapter and line numbering.
 for(const kind of Object.keys(proofKinds))for(const r of evidence.links){
  if(r.kind!==kind)continue
- const x=personId(r.a),y=personId(r.b),k=byId.get(r.story)?.num
- if(x===y||Math.min(x,y)<0||k==null)continue
- for(const [i,j] of [[x,y],[y,x]]){
-  if(!proofsByPerson.has(i))proofsByPerson.set(i,[])
+ const x=personId(r.a),y=r.guest||personId(r.b)
+ if(x<0||y<0||x===y)continue
+ for(const [i,j] of r.guest?[[x,y]]:[[x,y],[y,x]]){
   const label=r.rank===1&&i===y?'가족 같은 제자':r.label
   for(const ref of [r,...(r.more||[])]){
    const story=byId.get(ref.story)
-   if(story?.lines[ref.line])proofsByPerson.get(i).push({...r,...ref,j,k:story.num,label})
+   const k=ref.document?null:story?.num
+   if(ref.document?!ref.quote:!story?.lines[ref.line])continue
+   if(!proofsByPerson.has(i))proofsByPerson.set(i,[])
+   proofsByPerson.get(i).push({...r,...ref,document:!!ref.document,j,k,label})
   }
  }
+}
+function fileProof(r){
+ const idx=DB.people.indexOf(r.book),form=DB.forms.indexOf(r.book)
+ const page=DB.books[r.book]?.findIndex(x=>x[0]===r.section)??-1
+ const name=form>=0?'아미야 · '+['캐스터','가드','메딕'][form]:names[idx]
+ const href=page<0||idx<0&&form<0?'':'person/'+(form>=0?16:idx)+'/1/'+(page+1)+(form>=0?'/'+form:'')
+ return {title:esc(name)+'　·　'+esc(r.section),href}
+}
+function proofJump(proof){
+ const file=fileProof(proof)
+ if(file.href)return link(file.href,'<span>'+file.title+'</span><strong>파일 보기 ↗</strong>','sceneProof')
+ return btn('viewProofs()',file.title+' ↗','sceneProof')
 }
 function sourceUrl(url){
  if(!/^https:\/\//.test(url))return ''
@@ -24,14 +39,18 @@ function proofCard(proofs){
  ${btn('viewProofs()', '근거 '+proofs.length+'건 ↗','proofOpen')}</div>`
 }
 function showProofs(proofs){
- const first=proofs[0],i=DB.people.indexOf(first.book),section=DB.books[first.book]?.findIndex(x=>x[0]===first.section)
- const book=i>=0&&section>=0?link('person/'+i+'/1/'+(section+1),esc(names[i])+' · '+esc(first.section)+' ↗','back'):''
+ const first=proofs[0],file=fileProof(first)
+ const book=!first.document&&file.href?link(file.href,file.title+' ↗','back'):''
  const entries=proofs.map(r=>{
+  if(r.document){
+   const {title,href}=fileProof(r)
+   return `<section class="proofEntry"><small>${title}</small><p>${esc(r.quote)}</p>${href?link(href,'인사 파일 ↗','back'):''}</section>`
+  }
   const s=S[r.k],[who,text]=s.lines[r.line]
   return `<section class="proofEntry"><small>${esc(eTitle(s.e))}　/　${esc(s.code)} · ${esc(s.tag)}</small>
   <h3>${esc(who||'내레이션')}</h3><p>${esc(text)}</p>${link('read/'+r.k+'/'+r.line,esc(s.title)+' · 장면 보기 ↗','back')}</section>`
  }).join('')
- const sources=(first.references||[]).map(([title,url])=>`<p>${esc(title)}</p>${sourceUrl(url)}`).join('')
+ const sources=proofs.flatMap(p=>p.references||[]).filter((x,i,all)=>all.findIndex(y=>y[1]===x[1])===i).map(([title,url])=>`<p>${esc(title)}</p>${sourceUrl(url)}`).join('')
  openBox(head('EVIDENCE',esc(first.label))+'<p>'+esc(first.note)+'</p>'+book+entries+sourceUrl(first.url)+(sources?'<details><summary>참고 자료</summary>'+sources+'</details>':''))
 }
 const dated=evidence.timeline.map(r=>({...r,e:eventIndex.get(r.key),k:byId.get(r.story)?.num})).filter(r=>r.e!=null&&r.k!=null)

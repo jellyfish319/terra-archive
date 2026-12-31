@@ -219,3 +219,6 @@ body[data-view=read] .readbar{background:#172329}
  header .brand{font-size:.91rem;gap:1px}
  header .brand .crest{width:20px}
 }
+
+.starNode .guestFace{display:grid;place-items:center;color:#d9eeeb;font-weight:700;font-size:1.28rem}
+.starInfo button.sceneProof{width:100%;font:inherit;font-size:.88rem;text-align:left;color:var(--accent);background:transparent}

@@ -64,14 +64,22 @@ function orbit(v,rows){
  const edges=coords.map(([x,y],i)=>`<path pathLength="1" style="--order:${i}" d="M50 50 L${x} ${y}"/>`).join('')
  const nodes=rows.map(({j,label},i)=>{
   const [x,y]=coords[i]
-  return `<button class="starNode" style="--order:${i};left:${x}%;top:${y}%" aria-pressed="false" onclick="inspectPeer(${i})">${face(j)}<b>${esc(names[j])}</b><em>${esc(label)}</em></button>`
+  return `<button class="starNode" style="--order:${i};left:${x}%;top:${y}%" aria-pressed="false" onclick="inspectPeer(${i})">${typeof j==="string"?'<span class="face guestFace">'+esc(j.slice(0,1))+'</span>':face(j)}<b>${esc(names[j]??j)}</b><em>${esc(label)}</em></button>`
  }).join('')
  return `<div class="starMap"><div class="starField"><div class="starWheel">
  <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><circle cx="50" cy="50" r="37" stroke-dasharray=".4 1"/><circle cx="50" cy="50" r="24"/>${edges}</svg>
  ${link('person/'+v,face(v)+'<b>'+esc(names[v])+'</b>','starNode starCenter')}${nodes}</div></div><div class="starInfo" aria-live="polite"></div></div>`
 }
 function peerInfo(v,{j,label,k,n,proofs}){
- const s=S[k], [speaker,text]=s.lines[n]
+ const s=S[k], [speaker,text]=s?.lines[n]||['','']
+ if(proofs?.[0]?.document||typeof j==='string'){
+  const guest=typeof j==='string'
+  const name=guest?esc(j):link('person/'+j,esc(names[j])+' ↗')+link('rel/'+j,icon('network')+' 중심 변경','shiftCenter')
+  const jump=s?link('read/'+k+'/'+n,'<span>'+esc(s.code)+'　'+esc(s.title)+'</span><strong>장면 보기 ↗</strong>','sceneProof'):proofJump(proofs[0])
+  const artPanel=guest?'':'<div class="starArt" style="--person:url('+art(j)+'.webp)"></div>'
+  return `${artPanel}<div class="starBio"><small>${esc(names[v])}　 /　 ${esc(label)}</small>
+   <div class="starName">${name}</div>${proofCard(proofs)}${jump}</div>`
+ }
  if(proofs?.[0]?.kind==='team'){
   const r=proofs[0]
   return `<div class="starArt" style="--person:url(${art(j)}.webp)"></div><div class="starBio">
