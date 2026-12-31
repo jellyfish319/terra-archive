@@ -156,8 +156,7 @@ function alignStrip(el,focus=false){
  const b=el.querySelector('[aria-pressed=true]')
  if(!b)return
  const row=b.parentNode
- const highlighted=innerWidth<=720?row.children[Math.floor([...row.children].indexOf(b)/4)*4]:b
- row.scrollLeft+=highlighted.getBoundingClientRect().left-row.getBoundingClientRect().left-(innerWidth<=720?0:(row.clientWidth-b.clientWidth)/2)
+ row.scrollLeft+=b.getBoundingClientRect().left-row.getBoundingClientRect().left-(row.clientWidth-b.clientWidth)/2
  if(focus)b.focus({preventScroll:true})
 }
 function pickStory(i){
@@ -187,14 +186,14 @@ function lineHero(group,selected){
  const img=covers[key]||storyIndex.lines[group].background
  const num=n=>String(n+1).padStart(2,'0')
  const subtitle=['가문의 이름을 지키기 위해 마리아가 기사 경기장에 선다.','소나와 감염자 기사들이 피누스 실베스트리스의 깃발 아래 모인다.','빛의 기사가 돌아온 대기사령. 특별 토너먼트의 막이 오른다.','석양 아래, 무에나가 오래된 흔적을 따라 길을 나선다.'][key]||storyIndex.art[e.key]?.[2]?.trim().split(/\n|(?<=[.!?])\s/)[0]
- const choices=selected!=null?null:entries.map((i,j)=>`<button data-choice="${i}" style="--col:${Math.floor(j/4)*2+j%2+1};--row:${Math.floor(j%4/2)+1}" onclick="pickStory(${i})" aria-pressed="${key===i}">${covers[i]?pic(covers[i]):''}<span><small>${num(j)}　/　${list(i).length}편</small>${eTitle(i)}</span></button>`).join('')
+ const choices=selected!=null?null:entries.map((i,j)=>`<button data-choice="${i}" onclick="pickStory(${i})" aria-pressed="${key===i}"><small>${num(j)}</small>${covers[i]?pic(covers[i]):''}<span>${eTitle(i)}</span></button>`).join('')
  return `<section class="lineHero"><div class="heroMedia" aria-hidden="true"><img src="${img}.webp" alt="" fetchpriority="high"></div>
- <div class="lineCaption"><div class="lineId">${pic('storyline_'+code)}<span>${group==='main'?'MAIN STORY':'STORY LINE　/　'+code.toUpperCase()}<b>${group==='main'?'':esc(region)+'　·　'}${esc(title)}</b></span></div>
- <div class="lineStats">${labels[e.kind]}　 /　 ${dateOf(key)}　 /　 ${count(key)} / ${list(key).length}편</div>
- <h1>${eTitle(key)}</h1>${codes[key]?'<span class="originTitle">'+codes[key]+'</span>':''}
+ <div class="lineCaption">
+ <div class="lineId">${pic('storyline_'+code)}<b>${esc(region)}　·　${esc(title)}</b></div>
+ <h1>${eTitle(key)}</h1>
+ <div class="lineStats">${labels[e.kind]}　·　${dateOf(key)?dateOf(key)+'　·　':''}${count(key)} / ${list(key).length}편</div>
  ${subtitle&&subtitle.length<=74?'<p>'+esc(subtitle)+'</p>':''}
- <div class="lineActions">${link('event/'+key,'목차 열기'+icon('arrow-right'),'primary')}${link('read/'+target.num,icon('play')+(st.done[target.id]?'다시 읽기':target.id in st.pos?'이어 읽기':'읽기 시작'),'quickRead')}</div></div>
- <span class="counter" aria-hidden="true">${code.toUpperCase()}　　 /　　 ${num(idx)}　—　${num(entries.length-1)}</span></section>
+ <div class="lineActions">${link('read/'+target.num,icon('play')+(st.done[target.id]?'다시 읽기':target.id in st.pos?'이어 읽기':'읽기 시작'),'primary')}${link('event/'+key,'목차 열기'+icon('chevron-right'),'quickRead')}</div></div></section>
  ${choices&&entries.length>1?'<div class="storyStrip" role="group" aria-label="서사 순서" data-scroll-region>'+choices+'</div>':''}`
 }
 function showLibrary(page=0){

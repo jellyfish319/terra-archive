@@ -33,10 +33,35 @@ function previewMotion(){
  $('#effectSample').innerHTML='<i></i><i></i><i></i><i></i>'
 }
 async function restore(el){try{let x=JSON.parse(await el.files[0].text());if(x.portraits)for(let k of Object.values(x.portraits))if(!/^char_[a-z0-9_+-]+$/i.test(k))throw Error();if(!x.pos||!x.marks||!x.done||!Array.isArray(x.fav))throw Error();if(confirm('현재 읽기 기록과 메모를 바꿀까요?')){localStorage.terra=JSON.stringify(x);location.reload()}}catch{alert('기록 파일을 확인해 주세요.')}}
-const sectionLabels=['STORY','OPERATOR','NETWORK','FACTION','TIMELINE','GALLERY','LIBRARY']
+const shellIcon=path=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`
+const dayIcon=shellIcon('M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0')
+const nightIcon=shellIcon('M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z')
+function tone(){
+ const night=document.documentElement.dataset.skin==='night'
+ document.documentElement.dataset.skin=night?'day':'night'
+ localStorage.terraSkin=document.documentElement.dataset.skin
+ setToneLabel()
+}
+function setToneLabel(){
+ const night=document.documentElement.dataset.skin==='night',el=$('.changeTone')
+ el.innerHTML=night?dayIcon:nightIcon
+ el.title=night?'밝은 화면':'어두운 화면'
+ el.setAttribute('aria-label',el.title)
+}
+function navLinks(){
+ return nav.map(([p,t,n])=>{
+  const selected=route===p||(!p&&['event','read','library'].includes(route))||p==='gallery'&&route==='cinema'
+  return `<a href="#${p}" ${selected?'class="on" aria-current="page"':''}>${icon(n)}<span>${t}</span></a>`
+ }).join('')
+}
 function bar(){
  document.body.dataset.view=route||'library'
- $('header').innerHTML=link('',`<svg viewBox="0 0 48 48" class="crest"><path fill="currentColor" d="M24 1 46 41H2zm0 9L10 37h28Z" fill-rule="evenodd"/><path fill="currentColor" d="m24 14 3 9 9-3-7 9-5 15-5-15-7-9 9 3Z"/></svg><span>TERRA <strong>ARCHIVE</strong></span>`,'brand')+'<nav data-scroll-region>'+nav.map(([p,t,n],ix)=>link(p,icon(n)+'<span>'+t+'<small aria-hidden="true">'+sectionLabels[ix]+'</small></span>',(route===p||route==='cinema'&&p==='gallery'||(!p&&['event','read','library'].includes(route)))?'on':'')).join('')+'</nav><div class="tools">'+link('find',icon('search')+'<span>검색</span>','tool')+btn('settings()',icon('settings-2'),'','환경 설정')+'</div>';let el=$('nav .on');if(el){el.setAttribute('aria-current','page');$('nav').scrollLeft=el.offsetLeft-$('nav').offsetLeft-30}}
+ const logo=link('',`<svg viewBox="0 0 48 48" class="crest" aria-hidden="true"><path fill="currentColor" d="M24 1 46 41H2zm0 9L10 37h28Z" fill-rule="evenodd"/><path fill="currentColor" d="m24 14 3 9 9-3-7 9-5 15-5-15-7-9 9 3Z"/></svg><span>TERRA <strong>ARCHIVE</strong></span>`,'brand')
+ $('header').innerHTML=`${logo}<nav aria-label="주 메뉴" data-scroll-region>${navLinks()}</nav><div class="tools"><a href="#find" class="tool" aria-label="통합 검색">${icon('search')}</a>${btn('tone()','','changeTone','화면 테마')}${btn('settings()',icon('settings-2'),'','환경 설정')}</div>`
+ setToneLabel()
+ const selected=$('nav .on')
+ if(selected)$('nav').scrollLeft=selected.offsetLeft-$('nav').offsetLeft-24
+}
 function face(i){
  const {npc,focus}=DB.cast[i]
  const src=focus?art(i):npc?'npc_'+DB.people[i].split('/').at(-1):'face_'+DB.people[i]

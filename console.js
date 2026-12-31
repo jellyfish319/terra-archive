@@ -1,6 +1,8 @@
 // Shared by the local app and the personal web reader. Runs before the archive scripts.
 const TerminalUI = (()=>{
  const root=document.documentElement
+ root.dataset.skin='day'
+ try{if(localStorage.terraSkin==='night')root.dataset.skin='night'}catch{}
  const reduce=matchMedia('(prefers-reduced-motion: reduce)')
  const enabled=()=>!root.classList.contains('quiet')&&(!reduce.matches||root.classList.contains('forceMotion'))
  function configure(pref){
