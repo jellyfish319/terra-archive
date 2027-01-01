@@ -50,7 +50,7 @@
   if(!await ready)throw Error('access')
   localStorage.setItem(scope,secret)
   message.textContent='불러오는 중…'
-  const scripts=["icons.js?v=296567ff82", "data.js", "archive.js?v=7bbf182e00", "cues.js", "reader.js?v=c9fd16aa3e", "insignia.js", "motions.js", "storylines.js", "evidence.js", "library.js?v=81a131d2eb", "features.js?v=5219de2914", "supplement.js?v=649943aaf0", "folio.js?v=94601f4966", "network.js?v=1a06ce4057", "preferences.js?v=311c1a6e9a", "speakers.js?v=a277b1660f", "stream.js?v=670b267ae7", "effects.js?v=16391abeb3", "ingame.js?v=7496709036", "world.js?v=02cc9b18a0"].map(src=>new Promise((resolve,reject)=>{
+  const scripts=["icons.js?v=296567ff82", "data.js", "archive.js?v=7bbf182e00", "cues.js", "reader.js?v=c9fd16aa3e", "insignia.js", "motions.js", "storylines.js", "evidence.js", "library.js?v=81a131d2eb", "features.js?v=a0b6d2c358", "supplement.js?v=649943aaf0", "folio.js?v=94601f4966", "network.js?v=5ce2f7a486", "preferences.js?v=311c1a6e9a", "speakers.js?v=a277b1660f", "stream.js?v=670b267ae7", "effects.js?v=16391abeb3", "ingame.js?v=7496709036", "world.js?v=02cc9b18a0"].map(src=>new Promise((resolve,reject)=>{
    const s=document.createElement('script');s.async=false;s.src=src;s.onload=resolve;s.onerror=reject;document.body.appendChild(s)
   }))
   await Promise.all(scripts)

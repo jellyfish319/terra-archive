@@ -216,13 +216,20 @@ function portraitStyle(id){
 }
 const Atlas=(()=>{
  let currentClan="",model,dispose,focus=16,filter='',includeSolo=false,cam={x:0,y:0,z:1}
+ const fold=text=>text.normalize('NFKC').toLowerCase().replace(/[\s‘’“”'·.-]/g,'')
  function create(){
+  const terms=new Map()
+  DB.cast.forEach((p,i)=>{
+   const j=identity(i)
+   if(!terms.has(j))terms.set(j,new Set())
+   for(const word of [p.name,p.en,...p.aliases,...(p.scoped||[])])if(word)terms.get(j).add(fold(word))
+  })
   const nodes=new Map(),edges=[],pairs=new Map()
   function ensure(id){
    if(!nodes.has(id)){
     const guest=typeof id==='string',name=guest?id:names[id]
-    const aliases=guest?[]:[...alias[id],DB.cast[id].en,...(DB.cast[id].scoped||[])]
-    nodes.set(id,{id,name,camp:affiliation(id),guest,npc:guest||DB.cast[id].npc,q:[name,...aliases].join(' ').toLowerCase(),links:[],x:0,y:0,u:0,v:0})
+    const aliases=guest?[fold(name)]:[...terms.get(id)]
+    nodes.set(id,{id,name,camp:affiliation(id),guest,npc:guest||DB.cast[id].npc,q:aliases,links:[],x:0,y:0,u:0,v:0})
    }
    return nodes.get(id)
   }
@@ -266,19 +273,20 @@ const Atlas=(()=>{
 
   const reset=()=>{hover=null;cam={x:0,y:0,z:1};draw()}
   const focusGroup=()=>{
-   if(!clan.value||!results.length||!m.ready)return reset()
+   if(!clan.value||clan.value==='none'||!results.length||!m.ready)return reset()
    // Frame the whole branch for a regional selection. The list retains the exact affiliation.
    const branch=new Set([clan.value])
    for(const k of branch)for(const child of regionalCamps[k]||[])branch.add(child)
    const frame=shown.filter(n=>branch.has(n.camp))
    const xs=frame.map(p=>p.x),ys=frame.map(p=>p.y)
    const x=(Math.min(...xs)+Math.max(...xs))/2,y=(Math.min(...ys)+Math.max(...ys))/2
-   const z=Math.min(7,(w<600?1.32:1.61)/Math.max(.2,Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys)))
+   const z=Math.min(9,(w-88)/Math.max(1,(Math.max(...xs)-Math.min(...xs))*scaleX),
+     (h-112)/Math.max(1,(Math.max(...ys)-Math.min(...ys))*scaleY))
    cam={x,y,z:Math.max(1,z)};draw()
   }
   const locate=n=>{cam={x:n.x,y:n.y,z:Math.max(cam.z,4.2)};draw()}
   const el=$('#graphIndex'),split=$('.atlasSplit')
-  let boxes=[],groups=[],trail=[]
+  let boxes=[],tags=[],groups=[],trail=[]
   const marks=new Map()
   function crest(k){
    if(!marks.has(k)){
@@ -291,9 +299,9 @@ const Atlas=(()=>{
   }
   function inspect(n){
    selected=n;focus=n.id
-   $('.lens a').href='#rel/'+Atlas.selected()
    near=new Set(n.links.filter(match).map(e=>other(e,n)))
    const dest=n.guest?(near.size?relationURL(n.links.find(match)):null):'rel/'+n.id
+   $('.lens a').href='#'+(n.guest&&dest?dest:'rel/'+Atlas.selected())
    const url=near.size?dest:n.guest?null:'person/'+n.id
    const label=near.size?(n.guest?'관계 근거 보기':'인물 관계도 보기'):'인물 도감 열기'
    $('#inspect23').innerHTML=`<button id="atlasBack" aria-label="이전 인물" ${trail.length?'':'disabled'}>${icon('arrow-left')}</button>
@@ -315,11 +323,12 @@ const Atlas=(()=>{
    return pos<0?-n.links.length:pos-10000
   }
   function index(more=false){
-   const term=q.value.trim().toLowerCase()
+   const term=fold(q.value.trim())
    split.classList.toggle('finding',!!(term||clan.value))
+   const rankMatch=n=>fold(n.name)===term?2:n.q.includes(term)?1:0
    let list
    if(term||clan.value){
-    results=shown.filter(n=>(!clan.value||(n.camp||'none')===clan.value)&&n.q.includes(term)).sort((a,b)=>Number(b.name.toLowerCase()===term)-Number(a.name.toLowerCase()===term))
+    results=shown.filter(n=>(!clan.value||(n.camp||'none')===clan.value)&&(!term||n.q.some(v=>v.includes(term)))).sort((a,b)=>rankMatch(b)-rankMatch(a))
     list=results.map(n=>[n,nationName(n.camp)])
    }else{
     list=selected.links.filter(match).sort((a,b)=>rank(other(a,selected))-rank(other(b,selected))).map(e=>[other(e,selected),describe(e),e])
@@ -387,13 +396,16 @@ const Atlas=(()=>{
    dlg.querySelector('.campPicker').onclick=e=>{
     const item=e.target.closest('button')
     if(!item)return
-    clan.value=item.dataset.camp;dlg.close()
-    const compact=w<340&&options.offsetWidth>0
+    dlg.close();selectCamp(item.dataset.camp)
+   }
+   dlg.querySelector('[aria-pressed=true]')?.focus()
+  }
+  function selectCamp(k){
+    clan.value=k
+    const compact=options.offsetWidth>0
     if(compact)options.setAttribute('aria-expanded','false')
     const target=compact?options:clan
     target.focus({preventScroll:true});clan.onchange()
-   }
-   dlg.querySelector('[aria-pressed=true]')?.focus()
   }
   clan.onchange=()=>{
    legend();indexLimit=50;q.value='';hover=null;index();focusGroup()
@@ -436,16 +448,17 @@ const Atlas=(()=>{
    const style=getComputedStyle(canvas),night=document.documentElement.dataset.skin==='night'
    const color=k=>style.getPropertyValue('--'+k).trim()
    const wire=color('wire'),ink=color('ink'),base=color('base'),accent=color('accent'),paper=color('graph')
-   const term=q.value.trim(),searching=term.length>0||!!clan.value
+   const term=fold(q.value.trim()),searching=term.length>0||!!clan.value
    const c=ctx,W=w,H=h,z=cam.z,rx=scaleX,ry=scaleY,mobile=w<600
    const fg=ink,acc=accent,line=wire
    c.clearRect(0,0,W,H)
-   boxes=[]
+   boxes=[];tags=[]
    let loaded=0,badges=0
    const regional=clan.value&&campRegion(clan.value)
    const trace=near.has(hover),lit=searching?new Set(results):near
+   const midY=H/2-(H<300?12:0)
    for(const n of shown){
-    n.px=W/2+(n.x-cam.x)*rx*z;n.py=H/2+(n.y-cam.y)*ry*z
+    n.px=W/2+(n.x-cam.x)*rx*z;n.py=midY+(n.y-cam.y)*ry*z
     n.portrait=0;n.tint=factionColor(n.camp,night)
    }
    const xy=n=>({x:n.px,y:n.py})
@@ -468,6 +481,38 @@ const Atlas=(()=>{
    for(let y=12;y<H;y+=24)for(let x=12;x<W;x+=24)c.fillRect(x,y,1.2,1.2)
    c.globalAlpha=1
    const zones=[]
+   // At overview scale, the shared outline connects the parent and its subteams.
+   // Use actual on-screen members rather than pre-normalisation pack coordinates.
+   const branches=new Map()
+   for(const [k,points] of groups){
+    const root=campRegion(k)
+    if(!regionalCamps[root]||regional&&regional!==root)continue
+    if(!branches.has(root))branches.set(root,[])
+    branches.get(root).push(...points)
+   }
+   for(const [root,points] of branches){
+    const sorted=points.map(xy).sort((a,b)=>a.x-b.x||a.y-b.y)
+    if(sorted.length<3)continue
+    const chain=points=>{
+     const path=[]
+     for(const p of points){
+      while(path.length>=2){
+       const a=path.at(-2),b=path.at(-1)
+       if((b.x-a.x)*(p.y-a.y)>(b.y-a.y)*(p.x-a.x))break
+       path.pop()
+      }
+      path.push(p)
+     }
+     path.pop()
+     return path
+    }
+    const hull=chain(sorted).concat(chain(sorted.reverse()))
+    c.save()
+    c.beginPath();hull.forEach(p=>c.lineTo(p.x,p.y));c.closePath()
+    c.strokeStyle=c.fillStyle=factionColor(root,night)
+    c.globalAlpha=regional?.09:.05
+    c.lineJoin='round';c.lineWidth=mobile?13:22;c.stroke();c.fill();c.restore()
+   }
    for(const [key,g] of groups){
     if(clan.value&&campRegion(key)!==campRegion(clan.value))continue
     const x=g.reduce((sum,n)=>sum+n.px,0)/g.length,y=g.reduce((sum,n)=>sum+n.py,0)/g.length
@@ -488,28 +533,31 @@ const Atlas=(()=>{
     circles(n.px,n.py,r,n.tint,lit.has(n)?1:searching?(regional&&campRegion(n.camp)===regional ? .66 : .17):trace?.4:n.camp?.87:.48)
    }
    const blocks=[],chosen=[],titles=[]
-   const fits=(x,y,bw,bh)=>x-bw/2>3&&x+bw/2<W-3&&y-bh/2>3&&y+bh/2<H-4&&!(y+bh/2>H-74&&x+bw/2>W-217)&&!blocks.some(b=>Math.abs(x-b.x)<(bw+b.bw)/2&&Math.abs(y-b.y)<(bh+b.bh)/2)
+   const controls=canvas.parentElement.querySelector('.mapControls')
+   const cxMin=controls.offsetLeft-6,cyMin=controls.offsetTop-6
+   const fits=(x,y,bw,bh)=>x-bw/2>3&&x+bw/2<W-3&&y-bh/2>3&&y+bh/2<H-4&&!(y+bh/2>cyMin&&x+bw/2>cxMin)&&!blocks.some(b=>Math.abs(x-b.x)<(bw+b.bw)/2&&Math.abs(y-b.y)<(bh+b.bh)/2)
    function add(n){
     if(!n||!visible(n)||n.portrait)return
     const x=n.px,y=n.py,primary=searching?results.length===1&&n===results[0]:n===selected
-    const r=primary?(mobile?24:32):Math.min(29,(mobile?12:16)+z*2)
+    const r=primary?(H<300?18:mobile?24:32):Math.min(29,(mobile?12:16)+z*2)
     const bw=Math.max(r*2+19,n.name.length*(mobile?12:14)+14),bh=r*2+(primary?48:32)
     if(!primary&&(n.guest&&!guestSprites.has(n.id)||!fits(x,y+10,bw,bh)))return
-    if(primary&&(x<r||x>W-r||y<r||y>H-r-38))return
+    if(primary&&(x<r||x>W-r||y<r||y>H-r-38||x+r>cxMin&&y+r+(H<300?30:38)>cyMin))return
     n.portrait=r
     chosen.push({n,x,y,r,primary});blocks.push({x,y:y+10,bw,bh})
    }
    if(!searching)add(selected)
-   if(!mobile||(searching&&(W>=340||results.length===1)))for(const n of results.slice(0,mobile?4:8))add(n)
+   if(!mobile&&!searching)for(const n of results.slice(0,8))add(n)
+   if(searching&&results.length===1)add(results[0])
    // Keep neighbouring labels near their own cloud. Mark off-axis labels with a short leader.
-   const priority=k=>k===clan.value?0:k===selected.camp?1:priorityRegion.has(k)?2:3
+   const priority=k=>k===clan.value?0:k===(clan.value?campRegion(clan.value):selected.camp)?1:priorityRegion.has(k)?2:3
    zones.sort((a,b)=>priority(a.key)-priority(b.key))
    for(const {x:cx0,y,key,tint,d} of zones){
     if(W<340&&H<300&&!searching&&key===selected.camp)continue
     if(mobile&&!searching&&z<1.35&&priority(key)>2&&zones.some(g=>g.key!==key&&priority(g.key)===2&&Math.abs(g.x-cx0)<68&&Math.abs(g.y-y)<68))continue
     if(cx0<0||cx0>W||y<0||y>H)continue
     const name=nationName(key),size=mobile?12:13,bw=name.length*size+36
-    const gap=Math.min(52,d+17)
+    const gap=Math.min(clan.value?86:52,d+17)
     const offsets=[[0,-gap],[0,gap],[0,-gap-31],[0,gap+31]]
     if(mobile&&!searching&&key==='yan')offsets.unshift([-bw*.62,-gap-4])
     if(mobile&&!searching&&key==='lungmen')offsets.unshift([0,-gap-37],[0,-gap-53])
@@ -517,15 +565,25 @@ const Atlas=(()=>{
     if(priority(key)<3||z>1.35)for(const dx of [bw*.6,-bw*.6]){
      offsets.push([dx,-gap],[dx,gap],[dx,0])
     }
+    if(clan.value)for(const sign of [-1,1])for(const dy of [0,-32,32,-64,64])offsets.push([sign*(bw/2+Math.min(60,d+12)),dy])
     if(priority(key)<3)offsets.push([0,-gap-62],[0,gap+62])
-    let x,yy
+    // Prefer an empty area near the right cluster over crossing another label or camp.
+    let x,yy,best=Infinity
     for(const [dx,dy] of offsets){
-     x=Math.min(W-bw/2-5,Math.max(bw/2+5,cx0+dx))
-     if(fits(x,y+dy,bw,30)){yy=y+dy;break}
+     const tx=Math.min(W-bw/2-5,Math.max(bw/2+5,cx0+dx)),ty=y+dy
+     if(!fits(tx,ty,bw,30))continue
+     let score=Math.hypot(tx-cx0,dy)
+     if(clan.value)for(const p of shown)if(p.camp&&campRegion(p.camp)===regional&&Math.abs(p.px-tx)<bw/2+7&&Math.abs(p.py-ty)<21)score+=38
+     for(const t of zones)if(t.key!==key&&Math.abs(t.x-tx)<bw/2+7&&Math.abs(t.y-ty)<24)score+=70
+     for(const t of blocks){
+      const u=Math.min(.98,Math.max(.02,((t.x-cx0)*(tx-cx0)+(t.y-y)*dy)/((tx-cx0)**2+dy*dy)))
+      if(Math.abs(t.x-cx0-(tx-cx0)*u)<t.bw/2&&Math.abs(t.y-y-dy*u)<t.bh/2)score+=85
+     }
+     if(score<best){best=score;x=tx;yy=ty}
     }
     if(yy===undefined)continue
     edge({x:cx0,y},{x,y:yy},tint,.7,1)
-    blocks.push({x,y:yy,bw,bh:30})
+    tags.push({x,y:yy,bw,key});blocks.push({x,y:yy,bw,bh:30})
     titles.push(()=>{
      const im=crest(key),cx=x-bw/2+13
      c.fillStyle=paper;c.beginPath();c.roundRect(x-bw/2,yy-13,bw,26,6);c.fill()
@@ -575,7 +633,7 @@ const Atlas=(()=>{
     }
     ctx.restore()
 
-    const ty=y+r+(primary?26:17),size=primary?17:mobile?12:14
+    const ty=y+r+(primary?(H<300?19:26):17),size=primary?(H<300?14:17):mobile?12:14
     const len=Math.min(W-8,n.name.length*size+12),tx=Math.max(len/2+4,Math.min(x,W-len/2-4))
     label(n.name,tx,ty,fg,size,700)
     boxes.push([tx-len/2,ty-10,len,n])
@@ -600,19 +658,16 @@ const Atlas=(()=>{
    canvas.width=w*d;canvas.height=h*d;ctx.setTransform(d,0,0,d,0,0)
    const span=includeSolo?1.28:1
    scaleX=w*(w<600?.427:.442)/span;scaleY=Math.max(78,(h-(h<310?64:108))*.484)/span
-   // Separate the dense Rhodes Island core without reshuffling after a selection.
-   const tiny=w<600
-   for(const [name,x,y] of [['아미야',0,0],['켈시',tiny?-.34:-.23,tiny?-.41:-.17],['박사',tiny?.35:.24,tiny?.41:.16],['클로저',.11,-.21],['도베르만',-.13,.23]]){
-    const n=m.all.find(n=>!n.guest&&n.name===name)
-    if(n)Object.assign(n,{x,y})
-   }
+   // Maintain the same world coordinates at every width, including the five hub characters.
+   if(clan.value&&!q.value)focusGroup()
    draw()
   }
   function zoom(k,x=w/2,y=h/2){
    const z=Math.min(15,Math.max(.7,cam.z*k))
-   cam.x+=(x-w/2)*(1/cam.z-1/z)/scaleX;cam.y+=(y-h/2)*(1/cam.z-1/z)/scaleY;cam.z=z;draw()
+   cam.x+=(x-w/2)*(1/cam.z-1/z)/scaleX;cam.y+=(y-h/2+(h<300?12:0))*(1/cam.z-1/z)/scaleY;cam.z=z;draw()
   }
   function pan(x,y){cam.x-=x/(scaleX*cam.z);cam.y-=y/(scaleY*cam.z);draw()}
+  const tagAt=(x,y)=>tags.find(t=>Math.abs(t.x-x)<=t.bw/2&&Math.abs(t.y-y)<=14)
   function hit(x,y){
    const portrait=shown.find(n=>n.portrait&&Math.hypot(n.px-x,n.py-y)<=n.portrait+3)
    if(portrait)return portrait
@@ -626,10 +681,10 @@ const Atlas=(()=>{
    return node
   }
   const controls=document.querySelectorAll('.mapControls button')
-  controls[0].onclick=()=>zoom(1.5);controls[1].onclick=()=>zoom(1/1.5);controls[2].onclick=reset
+  controls[0].onclick=()=>zoom(1.5);controls[1].onclick=()=>zoom(1/1.5);controls[2].onclick=focusGroup
   canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(-Math.sign(e.deltaY)*.18),e.offsetX,e.offsetY)}
   canvas.onkeydown=e=>{
-   const f={ArrowLeft:()=>pan(50,0),ArrowRight:()=>pan(-50,0),ArrowUp:()=>pan(0,50),ArrowDown:()=>pan(0,-50),'+':()=>zoom(1.4),'=':()=>zoom(1.4),'-':()=>zoom(.7),Home:reset,Enter:()=>locate(selected),Escape:()=>$('#atlasBack').click()}[e.key]
+   const f={ArrowLeft:()=>pan(50,0),ArrowRight:()=>pan(-50,0),ArrowUp:()=>pan(0,50),ArrowDown:()=>pan(0,-50),'+':()=>zoom(1.4),'=':()=>zoom(1.4),'-':()=>zoom(.7),Home:focusGroup,Enter:()=>locate(selected),Escape:()=>$('#atlasBack').click()}[e.key]
    if(f){e.preventDefault();f()}
   }
   const pointers=new Map()
@@ -639,7 +694,7 @@ const Atlas=(()=>{
   }
   canvas.onpointermove=e=>{
    const x=e.offsetX,y=e.offsetY,prev=pointers.get(e.pointerId)
-   if(!prev){hover=hit(x,y);canvas.style.cursor=hover?'pointer':'grab';draw();return}
+   if(!prev){const tag=tagAt(x,y);hover=tag?null:hit(x,y);canvas.style.cursor=tag||hover?'pointer':'grab';draw();return}
    const [a,b]=prev,otherPoint=[...pointers].find(([id])=>id!==e.pointerId)?.[1]
    if(otherPoint){
     const [u,v]=otherPoint
@@ -651,6 +706,8 @@ const Atlas=(()=>{
   canvas.onpointerup=e=>{
    pointers.delete(e.pointerId)
    if(moved>5)return
+   const tag=tagAt(e.offsetX,e.offsetY)
+   if(tag){selectCamp(tag.key===clan.value?'':tag.key);return}
    const n=hit(e.offsetX,e.offsetY)
    if(n){
     if(n===selected&&!clan.value&&!q.value&&n.links.some(match)){$('#inspect23 a')?.click();return}

@@ -166,6 +166,9 @@ function relations(i){
    const oldGuest=new Map([['야나','야나 (밀림의 화근)'],['형 선생','형 선생 (옥문)'],['미나','미나 (의료부)']])
    if(oldGuest.has(state.picked))state.picked=oldGuest.get(state.picked)
    if(names[v]==='무에나'&&names[state.picked]==='리암')state.picked='실버랜스 기사단'
+   if(state.picked==='침묵하는 여인 (긴 여정)')state.picked=personId('char_4204_mantra')
+   if(state.picked==='컬럼비아 부통령')state.picked=personId('poses/avg_npc_897_1')
+   if(DB.people[v]==='char_197_poca'&&DB.people[state.picked]==='poses/avg_npc_1159_1')state.picked='타티야나 (우르수스 학생)'
    state.mode=b}catch{}
  }
  let active=buckets.findIndex(arr=>arr.length),primary=[],shared=false,page=0,rows=[],pairs=[],picked=state.picked
