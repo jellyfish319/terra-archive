@@ -15,8 +15,11 @@ function factionColor(k,night=false){
  const green=h>48&&h<192
  return 'hsl('+h+' '+(night?64:green?52:61)+'% '+(night?71:green?38:h>205&&h<320?58:49)+'%)'
 }
+function clanMark(key){
+ return camps[key]?'<img class="atlasMark" alt="" src="logo_'+key+'.webp">':''
+}
 function factionTag(key){
- return '<span class="clanTag" style="--dayClan:'+factionColor(key)+';--nightClan:'+factionColor(key,true)+'">'+esc(nationName(key))+'</span>'
+ return '<span class="clanTag" style="--dayClan:'+factionColor(key)+';--nightClan:'+factionColor(key,true)+'">'+clanMark(key)+esc(nationName(key))+'</span>'
 }
 // Leave unknown affiliations intact. Only their spatial anchor follows the closest linked group.
 function placeClusters(all,edges){
@@ -174,7 +177,8 @@ const Atlas=(()=>{
   queueMicrotask(()=>{if($('#graphCanvas'))dispose=mount(model)})
   return networkTitle(null)+`<div class="atlas">
   <div class="graphTools"><label>${icon('search')}<input type="search" id="atlasQ" placeholder="이름 또는 이명 검색" aria-label="전체 그래프 인물 검색" autocomplete="off"></label>
-  <select id="edges23" aria-label="연결 종류"><option value="">모든 관계</option>${Object.entries(proofKinds).map(([k,t])=>`<option value="${k}">${t}</option>`).join('')}</select>
+  <button id="atlasOptions" type="button" aria-expanded="false">${shellIcon('M3 7h4m4 0h10M7 5h4v4H7zM3 17h10m4 0h4m-8-2h4v4h-4z')}필터</button>
+  <select id="edges23"  aria-label="연결 종류"><option value="">모든 관계</option>${Object.entries(proofKinds).map(([k,t])=>`<option value="${k}">${t}</option>`).join('')}</select>
   <button type="button" class="clanSelect" id="clan24" aria-haspopup="dialog"><i></i><span>모든 진영</span>${icon('chevron-down')}</button>
   <label><input type="checkbox" id="solos23">연결 없는 인물 포함</label></div>
   <div class="atlasSplit"><section class="mapStage">
@@ -189,7 +193,7 @@ const Atlas=(()=>{
   const other=(e,n)=>e.src===n?e.dst:e.src
   const match=e=>!filter||e.kinds.has(filter)
   const describe=e=>e.kinds.get(filter)||e.kinds.values().next().value
-  const count=n=>n.links.filter(match).length
+
   const reset=()=>{hover=null;cam={x:0,y:0,z:1};draw()}
   const focusGroup=()=>{
    if(!clan.value||!results.length||!m.ready)return reset()
@@ -200,19 +204,41 @@ const Atlas=(()=>{
   }
   const locate=n=>{cam={x:n.x,y:n.y,z:Math.max(cam.z,4.2)};draw()}
   const el=$('#graphIndex'),split=$('.atlasSplit')
-  let boxes=[]
+  let boxes=[],groups=[],trail=[]
+  const marks=new Map()
+  function crest(k){
+   if(!marks.has(k)){
+    const im=new Image()
+    im.onload=()=>{if(!disposed)draw()}
+    im.src='logo_'+k+'.webp'
+    marks.set(k,im)
+   }
+   return marks.get(k)
+  }
   function inspect(n){
    selected=n;focus=n.id
+   $('.lens a').href='#rel/'+Atlas.selected()
    near=new Set(n.links.filter(match).map(e=>other(e,n)))
    const dest=n.guest?(near.size?relationURL(n.links.find(match)):null):'rel/'+n.id
-   $('#inspect23').innerHTML=`<div>${face(n.id)}<div><b>${esc(n.name)}</b>${factionTag(n.camp)}</div></div>`+
-    (near.size?link(dest,(n.guest?'관계 근거 보기':'인물 관계도 보기')+icon('arrow-right'),'toLocal'):n.guest?'':link('person/'+n.id,'인물 도감 열기 ↗'))
+   const url=near.size?dest:n.guest?null:'person/'+n.id
+   const label=near.size?(n.guest?'관계 근거 보기':'인물 관계도 보기'):'인물 도감 열기'
+   $('#inspect23').innerHTML=`<button id="atlasBack" aria-label="이전 인물" ${trail.length?'':'disabled'}>${icon('arrow-left')}</button>
+    <button id="atlasLocate" aria-label="${esc(n.name)} 위치 보기">${face(n.id)}<span>${factionTag(n.camp)}<b>${esc(n.name)}</b></span></button>`+
+    (url?`<a class="toLocal" href="#${url}" aria-label="${label}" title="${label}">${icon('arrow-right')}</a>`:'')
+   $('#atlasLocate').onclick=()=>locate(n)
+   $('#atlasBack').onclick=()=>{if(trail.length)pick(trail.pop(),false)}
    indexLimit=50;index();draw()
   }
   function relationURL(e){
    const j=e.dst.id
    const reverse=!e.dst.guest&&e.dst===selected
    return 'rel/'+(reverse?j:e.src.id)+'/'+Object.keys(proofKinds).indexOf(filter||e.kinds.keys().next().value)+'/'+(e.dst.guest?'g'+encodeURIComponent(j):reverse?e.src.id:j)
+  }
+  // Prioritize the directly connected cast on the map and in the adjacent list.
+  const preferred=['켈시','테레시아','박사','첸','새비지','블레이즈','니어','로즈몬티스','미샤','로고스']
+  function rank(n){
+   const pos=selected.id===16?preferred.indexOf(n.name):-1
+   return pos<0?-n.links.length:pos-10000
   }
   function index(more=false){
    const term=q.value.trim().toLowerCase()
@@ -222,24 +248,41 @@ const Atlas=(()=>{
     results=shown.filter(n=>(!clan.value||(n.camp||'none')===clan.value)&&n.q.includes(term)).sort((a,b)=>Number(b.name.toLowerCase()===term)-Number(a.name.toLowerCase()===term))
     list=results.map(n=>[n,nationName(n.camp)])
    }else{
-    list=selected.links.filter(match).map(e=>[other(e,selected),describe(e),e])
+    list=selected.links.filter(match).sort((a,b)=>rank(other(a,selected))-rank(other(b,selected))).map(e=>[other(e,selected),describe(e),e])
     results=list.map(([n])=>n)
    }
-   const scroll=more?el.scrollTop:0
-   el.innerHTML='<h3>'+(term||clan.value?'검색 결과':'연결 인물')+'</h3>'+list.slice(0,indexLimit).map(([n,label,e],i)=>
-    `<div><button data-idx="${i}" aria-pressed="${selected===n}"><i aria-hidden="true" title="${esc(nationName(n.camp))}" style="${portraitStyle(n.id)}"></i><b>${esc(n.name)}</b><small>${esc(label)}</small></button>${e?link(relationURL(e),'<span>근거</span>'+icon('chevron-right'),'toLocal'):''}</div>`).join('')+
+   const scroll=more?el.scrollTop:0,left=more?el.scrollLeft:0
+   el.innerHTML='<h3>'+(term||clan.value?'검색 결과':'주요 관계')+'</h3>'+list.slice(0,indexLimit).map(([n,label,e],i)=>
+    `<div><button data-idx="${i}" aria-pressed="${selected===n}">${face(n.id)}<b>${esc(n.name)}</b><small>${esc(label)}</small></button>${e?link(relationURL(e),'<span>근거</span>'+icon('chevron-right'),'toLocal'):''}</div>`).join('')+
     (!list.length?'<p>일치하는 인물이 없습니다.</p>':list.length>indexLimit?'<button id="more23">더 보기</button>':'')
-   el.scrollTop=scroll
+   for(const a of el.querySelectorAll('.toLocal'))a.setAttribute('aria-label','관계 근거 보기')
+   el.scrollTop=scroll;el.scrollLeft=left
   }
-  function pick(n){
-   q.blur();q.value='';clearClan();hover=null;inspect(n);locate(n)
-   if(w<650)canvas.scrollIntoView({block:'center'})
+  function pick(n,push=true){
+   if(push&&selected!==n)trail.push(selected)
+   q.blur();q.value='';clearClan();hover=null;inspect(n)
+   // Keep the user's scale and position unless the target would be clipped.
+   if(n.px<48||n.px>w-48||n.py<52||n.py>h-74||n.px>w-220&&n.py>h-140){
+    cam.x=n.x;cam.y=n.y;draw()
+   }
   }
+  function previewRow(e){
+   const b=e.target.closest('button[data-idx]')
+   const n=b?results[+b.dataset.idx]:null
+   if(n!==hover){hover=n;draw()}
+  }
+  el.onpointerover=previewRow;el.addEventListener('focusin',previewRow)
+  el.onpointerleave=()=>{hover=null;draw()};el.addEventListener('focusout',el.onpointerleave)
   function populate(){
    filter=kind.value;includeSolo=solo.checked
    edges=m.edges.filter(match)
    shown=m.all.filter(n=>includeSolo||n.links.some(match))
    active=new Set(shown)
+   trail=trail.filter(n=>active.has(n))
+   groups=[...shown.reduce((out,n)=>{
+    if(n.camp){if(!out.has(n.camp))out.set(n.camp,[]);out.get(n.camp).push(n)}
+    return out
+   },new Map())].sort((a,b)=>b[1].length-a[1].length)
 
    hover=null
    inspect(active.has(m.nodes.get(focus))?m.nodes.get(focus):shown[0])
@@ -247,11 +290,14 @@ const Atlas=(()=>{
   function legend(){
    currentClan=clan.value
    clan.querySelector('span').textContent=currentClan?nationName(currentClan):'모든 진영'
+   clan.querySelector('i').innerHTML=clanMark(currentClan)
    clan.setAttribute('aria-label','진영 선택 · '+clan.querySelector('span').textContent)
    clan.style.cssText='--dayClan:'+factionColor(currentClan)+';--nightClan:'+factionColor(currentClan,true)
    clan.classList.toggle('filtered',!!currentClan)
   }
   function clearClan(){clan.value='';legend()}
+  const options=$('#atlasOptions')
+  options.onclick=()=>options.setAttribute('aria-expanded',String(options.getAttribute('aria-expanded')!=='true'))
   clan.value=currentClan;legend()
   clan.onclick=()=>{
    const totals=new Map()
@@ -270,11 +316,10 @@ const Atlas=(()=>{
    legend();indexLimit=50;q.value='';hover=null;index();focusGroup()
   }
   kind.value=filter;solo.checked=includeSolo
-  kind.onchange=solo.onchange=()=>{populate();if(clan.value&&!results.length&&!q.value){clearClan();index()}focusGroup()}
-  q.oninput=()=>{indexLimit=50;index();draw()
-   if(q.value.trim()&&results.length===1)locate(results[0]);else focusGroup()
+  kind.onchange=solo.onchange=()=>{populate();size();if(clan.value&&!results.length&&!q.value){clearClan();index()}focusGroup()}
+  q.oninput=()=>{indexLimit=50;hover=null;index();draw()
   }
-  q.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing&&results.length)pick(results[0])}
+  q.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing&&results.length)pick(results[0]);if(e.key==='Escape'){q.value='';q.oninput()}}
   el.onclick=e=>{
    if(e.target.id==='more23'){indexLimit+=50;index(true);return}
    const target=e.target.closest('button[data-idx]')
@@ -304,72 +349,111 @@ const Atlas=(()=>{
   }
   function paint(){
    renderId=0
-   if(!m.ready||!w||!h)return
+   if(disposed||!m.ready||!w||!h)return
    const style=getComputedStyle(canvas),night=document.documentElement.dataset.skin==='night'
    const color=k=>style.getPropertyValue('--'+k).trim()
    const wire=color('wire'),ink=color('ink'),base=color('base'),accent=color('accent'),paper=color('graph')
-   const zoom=cam.z,term=q.value.trim(),searching=term.length>0||!!clan.value
-   const focusNode=hover||selected
-   const lit=new Set(searching?results:hover?[hover,...hover.links.filter(match).map(e=>other(e,hover))]:[...near,selected])
-   const small=w<530,visible=[],portraits=[]
-   ctx.clearRect(0,0,w,h)
+   const term=q.value.trim(),searching=term.length>0||!!clan.value
+   const c=ctx,W=w,H=h,z=cam.z,rx=scaleX,ry=scaleY,mobile=w<600
+   const fg=ink,acc=accent,line=wire
+   c.clearRect(0,0,W,H)
+   boxes=[]
+   let loaded=0,badges=0
+   const trace=near.has(hover),lit=searching?new Set(results):near
    for(const n of shown){
-    n.px=w/2+(n.x-cam.x)*scaleX*zoom;n.py=h/2+(n.y-cam.y)*scaleY*zoom
-    n.radius=(Math.min(6.4,1.55+Math.sqrt(n.links.length)*.61))*Math.min(1.9,Math.sqrt(zoom))*(small?.83:1)
-    n.tint=factionColor(n.camp,night)
-    n.hot=lit.has(n)
-    n.portrait=0
-    if(n.px>=-65&&n.py>=-65&&n.px<w+65&&n.py<h+65)visible.push(n)
+    n.px=W/2+(n.x-cam.x)*rx*z;n.py=H/2+(n.y-cam.y)*ry*z
+    n.portrait=0;n.tint=factionColor(n.camp,night)
    }
-   const priority=n=>n===focusNode&&(!searching||n.hot)?1e6:n===selected&&!searching?1e5:(searching&&n.hot?1e4:0)+(n.hot&&zoom>1.25?180:0)+(n.camp?12:0)+n.links.length
-   visible.sort((a,b)=>priority(b)-priority(a))
-   const at=(n,x,y)=>Math.hypot(n.px-x,n.py-y)
-   const blocked=(x,y,r)=>x+r>w-226&&y+r>h-62
-   const seen=new Set()
-   for(const n of visible){
-    const main=n===focusNode||n===selected
-    if(searching&&!n.hot)continue
-    if(n.guest&&!guestSprites.has(n.id)&&!main&&!(searching&&results.length===1))continue
-    const center=main&&!searching||searching&&n.hot&&results.length===1
-    if(!center&&zoom<1.35&&(portraits.length>=(small?3:7)||!n.camp||seen.has(n.camp)||n.links.length<7))continue
-    if(!center&&(blocked(n.px,n.py,28)||n.px<15||n.py<15||n.px>w-15||n.py>h-15))continue
-    const radius=center?Math.min(49,(small?16:21)+zoom*5):Math.min(38,(small?9:11)+zoom*3.6)
-    const gap=zoom<1.35?(small?62:92):zoom<2?27:12
-    if(portraits.some(p=>at(p,n.px,n.py)<radius+p.portrait+gap))continue
-    // Keep the label below an earlier, more relevant portrait unobstructed.
-    if(portraits.some(p=>n.py>p.py&&n.py-p.py<p.portrait+radius+34&&Math.abs(n.px-p.px)<radius+Math.min(90,16+p.name.length*8)))continue
-    n.portrait=radius;portraits.push(n);seen.add(n.camp)
+   const xy=n=>({x:n.px,y:n.py})
+   const visible=(n,r=0)=>n.px>=-r&&n.py>=-r&&n.px<W+r&&n.py<H+r
+     const circles=(x,y,r,col,op=1,stroke=0,ry=r)=>{
+    c.globalAlpha=op;c.beginPath();c.ellipse(x,y,r,ry,0,0,Math.PI*2)
+    if(stroke){c.lineWidth=stroke;c.strokeStyle=col;c.stroke()}else{c.fillStyle=col;c.fill()}c.globalAlpha=1
    }
-   // Draw long and short ties separately so that distant links recede.
-   for(const layer of [0,1,2]){
-    ctx.beginPath()
-    for(const {src:a,dst:b} of edges){
-     const highlighted=searching?a.hot&&b.hot:a===focusNode||b===focusNode
-     if((highlighted?2:a.cluster===b.cluster?1:0)!==layer)continue
-     const dx=b.px-a.px,dy=b.py-a.py
-     const bend=Math.min(.115,55/(Math.hypot(dx,dy)||1))
-     ctx.moveTo(a.px,a.py)
-     ctx.quadraticCurveTo(a.px+dx*.5-dy*bend,a.py+dy*.5+dx*bend,b.px,b.py)
-    }
-    ctx.globalAlpha=layer===2?(hover||zoom>1.4?.77:.38):(searching||hover?.1:layer?.44:.19)
-    ctx.lineWidth=layer===2?1.35:layer?.9:.65
-    ctx.strokeStyle=layer===2?focusNode.tint:wire;ctx.stroke()
+   const edge=(a,b,col,op,width,bend=0)=>{
+    c.globalAlpha=op;c.strokeStyle=col;c.lineWidth=width;c.beginPath();c.moveTo(a.x,a.y)
+    c.quadraticCurveTo((a.x+b.x)/2-(b.y-a.y)*bend,(a.y+b.y)/2+(b.x-a.x)*bend,b.x,b.y);c.stroke();c.globalAlpha=1
    }
-   for(const n of visible){
-    if(n.portrait)continue
-    ctx.globalAlpha=n.hot?1:searching||hover?.2:n.camp?.93:.66
-    ctx.beginPath();ctx.arc(n.px,n.py,n.guest?Math.max(2,n.radius):n.radius,0,2*Math.PI)
-    ctx.fillStyle=n.tint;ctx.fill()
+   const label=(s,x,y,col,size=14,weight=600,back=paper)=>{
+
+    c.font=weight+' '+size+'px "Malgun Gothic", sans-serif';c.textBaseline='middle';c.textAlign='center'
+    if(back){c.strokeStyle=back;c.lineJoin='round';c.lineWidth=5;c.strokeText(s,x,y,Math.max(8,Math.min(x,W-x)*2-6))}
+    c.fillStyle=col;c.fillText(s,x,y,Math.max(8,Math.min(x,W-x)*2-6))
    }
-   ctx.globalAlpha=1
-   const circle=(x,y,r,c)=>{ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=c;ctx.fill()}
-   let loaded=0
-   for(const n of portraits){
-    const x=n.px,y=n.py,r=n.portrait
+   c.fillStyle=line;c.globalAlpha=.22
+   for(let y=12;y<H;y+=24)for(let x=12;x<W;x+=24)c.fillRect(x,y,1.2,1.2)
+   c.globalAlpha=1
+   const zones=[]
+   for(const [key,g] of groups){
+    if(searching&&clan.value&&key!==clan.value)continue
+    const x=g.reduce((sum,n)=>sum+n.px,0)/g.length,y=g.reduce((sum,n)=>sum+n.py,0)/g.length
+    const tint=g[0].tint,r=Math.min(.18,Math.max(...g.map(n=>Math.hypot((n.px-x)/rx,(n.py-y)/ry)))/z+.022)
+    const alpha=Math.min(1,Math.max(.06,(z-.95)*.8))
+    circles(x,y,r*rx*z,tint,alpha*.052,0,r*ry*z)
+    if(g.length>=(mobile?14:9)||z>1.35||key===clan.value||key===selected.camp)zones.push({x,y,key,tint,d:r*ry*z})
+   }
+   for(const {src:a,dst:b} of edges){
+    if(Math.min(a.px,b.px)>W||Math.max(a.px,b.px)<0||Math.min(a.py,b.py)>H||Math.max(a.py,b.py)<0)continue
+    const local=Math.hypot(a.x-b.x,a.y-b.y)<.27
+    const on=searching?lit.has(a)&&lit.has(b):a===selected||b===selected
+    edge(xy(a),xy(b),on?acc:line,on?(trace?.09:.24):(trace||searching?.42:1)*(local?.31:.096),local||on?.85:.65,on?.035:.05)
+   }
+   for(const n of shown){
+    if(!visible(n,14))continue
+    const r=Math.min(6.6,1.1+Math.sqrt(n.links.length)*.65)*(mobile?.74:1)*Math.min(2.6,Math.sqrt(z))
+    circles(n.px,n.py,r,n.tint,lit.has(n)?1:searching?.17:trace?.4:n.camp?.87:.48)
+   }
+   const blocks=[],chosen=[],titles=[]
+   const fits=(x,y,bw,bh)=>x-bw/2>3&&x+bw/2<W-3&&y-bh/2>3&&y+bh/2<H-4&&!(y+bh/2>H-74&&x+bw/2>W-217)&&!blocks.some(b=>Math.abs(x-b.x)<(bw+b.bw)/2&&Math.abs(y-b.y)<(bh+b.bh)/2)
+   function add(n){
+    if(!n||!visible(n)||n.portrait)return
+    const x=n.px,y=n.py,primary=searching?results.length===1&&n===results[0]:n===selected
+    const r=primary?(mobile?24:32):Math.min(29,(mobile?12:16)+z*2)
+    const bw=Math.max(r*2+19,n.name.length*(mobile?12:14)+14),bh=r*2+(primary?48:32)
+    if(!primary&&(n.guest&&!guestSprites.has(n.id)||!fits(x,y+10,bw,bh)))return
+    if(primary&&(x<r||x>W-r||y<r||y>H-r-38))return
+    n.portrait=r
+    chosen.push({n,x,y,r,primary});blocks.push({x,y:y+10,bw,bh})
+   }
+   if(!searching)add(selected)
+   for(const n of results.slice(0,mobile?4:8))add(n)
+   for(const {x,y,key,tint,d} of zones){
+    const name=nationName(key),size=mobile?12:13,bw=name.length*size+36
+    const yy=[y-d-17,y+d+17,y-d-44,y+d+44].find(v=>fits(x,v,bw,30))
+    if(yy===undefined)continue
+    blocks.push({x,y:yy,bw,bh:30})
+    titles.push(()=>{
+     const im=crest(key),cx=x-bw/2+13
+     c.fillStyle=paper;c.beginPath();c.roundRect(x-bw/2,yy-13,bw,26,6);c.fill()
+     if(im.naturalWidth){
+      c.save();c.filter=night?'brightness(0) invert(1)':'brightness(0)'
+      c.drawImage(im,cx-11,yy-11,22,22);c.restore();badges++
+     }else circles(cx,yy,3.2,tint)
+     label(name,x+11,yy,night?tint:fg,size,600)
+    })
+   }
+   const limit=(h<310?4:mobile?6:12)*Math.min(3,z)
+   for(const pool of searching?[results]:[results,shown]){
+    for(const n of pool){if(chosen.length>=limit)break;add(n)}
+   }
+   for(const {n} of chosen)if(!searching&&near.has(n))edge(xy(selected),xy(n),acc,trace?.12:.67,1.18,.035)
+   if(trace)edge(xy(selected),xy(hover),acc,1,2.4,.035)
+   for(const paint of titles)paint()
+   if(hover&&!hover.portrait&&visible(hover)){
+    circles(hover.px,hover.py,11,acc,.95,1.5);circles(hover.px,hover.py,6,hover.tint)
+   }
+   for(const {n,x,y,r,primary} of chosen.reverse()){
     const img=photo(n)
-    const primary=n===selected||n===hover
-    if(primary){ctx.globalAlpha=.16;circle(x,y,r+11,n.tint);ctx.globalAlpha=1}
-    circle(x,y,r+5,base);circle(x,y,r+(primary?3.6:2.2),n.tint);circle(x,y,r,base)
+    if(primary){
+     circles(x,y,r+14,acc,.09);circles(x,y,r+12,acc,.62,1)
+     for(let a=0;a<4;a++){
+      const t=Math.PI*a/2
+      edge({x:x+Math.cos(t)*(r+9),y:y+Math.sin(t)*(r+9)},{x:x+Math.cos(t)*(r+18),y:y+Math.sin(t)*(r+18)},acc,1,1.8)
+     }
+    }
+    if(n===hover)circles(x,y,r+8,acc,.95,1.8)
+    circles(x,y,r+5,paper);circles(x,y,r+2.4,primary?acc:n.tint,1,primary?2.6:1.8)
+    circles(x,y,r,base)
     ctx.save();ctx.clip()
     if(img?.complete&&img.naturalWidth){
      const [cx,cy,width]=DB.cast[n.id]?.focus||[.5,.5,1]
@@ -377,7 +461,7 @@ const Atlas=(()=>{
      ctx.drawImage(img,img.naturalWidth*cx-side/2,img.naturalHeight*cy-side/2,side,side,x-r,y-r,2*r,2*r)
      loaded++
     }else{
-     circle(x,y,r,paper)
+     circles(x,y,r,paper)
      ctx.save()
      ctx.translate(x,y);ctx.scale(r/16,r/16);ctx.lineWidth=1.65;ctx.strokeStyle=ink
      ctx.beginPath();ctx.arc(0,-5,4.4,0,2*Math.PI);ctx.stroke()
@@ -386,33 +470,38 @@ const Atlas=(()=>{
 
     }
     ctx.restore()
+
+    const ty=y+r+(primary?26:17),size=primary?17:mobile?12:14
+    const len=Math.min(W-8,n.name.length*size+12),tx=Math.max(len/2+4,Math.min(x,W-len/2-4))
+    label(n.name,tx,ty,fg,size,700)
+    boxes.push([tx-len/2,ty-10,len,n])
+   }
+   if(hover&&hover!==selected&&visible(hover)){
+    const relation=trace?hover.links.find(e=>match(e)&&other(e,hover)===selected):null
+    const text=hover.name+(relation?'  ·  '+describe(relation):'')
+    c.font='600 14px "Malgun Gothic",sans-serif'
+    const bw=Math.min(W-12,c.measureText(text).width+28),tx=Math.max(bw/2+5,Math.min(W-bw/2-5,hover.px)),ty=hover.py>83?hover.py-58:hover.py+84
+    c.fillStyle=base;c.strokeStyle=color('edge');c.lineWidth=1;c.beginPath();c.roundRect(tx-bw/2,ty-18,bw,36,9);c.fill();c.stroke()
+    label(text,tx,ty,fg,14,600,null)
    }
    canvas.dataset.photos=loaded
-   canvas.dataset.zoom=zoom.toFixed(2)
-   const labels=boxes=[]
-   ctx.font='600 13px "Malgun Gothic",sans-serif';ctx.textAlign='center'
-   for(const n of portraits){
-    const width=Math.min(w-6,ctx.measureText(n.name).width+16)
-    const x=Math.max(2,Math.min(w-width-2,n.px-width/2))
-    const y=[n.py+n.portrait+6,n.py-n.portrait-28].find(y=>y>1&&y<h-21&&!blocked(x+width,y+21,0)
-      &&!labels.some(([a,b,c])=>x<a+c+4&&a<x+width+4&&Math.abs(y-b)<24)
-      &&!portraits.some(p=>p!==n&&at(p,Math.min(x+width,Math.max(x,p.px)),Math.min(y+21,Math.max(y,p.py)))<p.portrait+3))
-    if(y==null)continue
-    labels.push([x,y,width,n])
-    ctx.fillStyle=n===focusNode?ink:base
-    ctx.beginPath();ctx.roundRect(x,y,width,21,7);ctx.fill()
-    ctx.fillStyle=n===focusNode?base:ink
-    ctx.fillText(n.name,x+width/2,y+15,width-6)
-   }
-   $('#zoom24').textContent=Math.round(zoom*100)+'%'
+   canvas.dataset.marks=badges
+   canvas.dataset.zoom=z.toFixed(2)
+   $('#zoom24').textContent=Math.round(z*100)+'%'
   }
 
   function size(){
    w=canvas.clientWidth;h=canvas.clientHeight
    const d=Math.min(devicePixelRatio,2)
    canvas.width=w*d;canvas.height=h*d;ctx.setTransform(d,0,0,d,0,0)
-   const span=includeSolo?2.64:2.08
-   scaleX=Math.max(1,(w-32)/span);scaleY=Math.max(1,(h-44)/span)
+   const span=includeSolo?1.28:1
+   scaleX=w*(w<600?.427:.442)/span;scaleY=Math.max(78,(h-(h<310?64:108))*.484)/span
+   // Separate the dense Rhodes Island core without reshuffling after a selection.
+   const tiny=w<600
+   for(const [name,x,y] of [['아미야',0,0],['켈시',tiny?-.34:-.23,tiny?-.41:-.17],['박사',tiny?.35:.24,tiny?.41:.16],['클로저',.11,-.21],['도베르만',-.13,.23]]){
+    const n=m.all.find(n=>!n.guest&&n.name===name)
+    if(n)Object.assign(n,{x,y})
+   }
    draw()
   }
   function zoom(k,x=w/2,y=h/2){
@@ -436,7 +525,7 @@ const Atlas=(()=>{
   controls[0].onclick=()=>zoom(1.5);controls[1].onclick=()=>zoom(1/1.5);controls[2].onclick=reset
   canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(-Math.sign(e.deltaY)*.18),e.offsetX,e.offsetY)}
   canvas.onkeydown=e=>{
-   const f={ArrowLeft:()=>pan(50,0),ArrowRight:()=>pan(-50,0),ArrowUp:()=>pan(0,50),ArrowDown:()=>pan(0,-50),'+':()=>zoom(1.4),'=':()=>zoom(1.4),'-':()=>zoom(.7),Home:reset,Enter:()=>locate(selected)}[e.key]
+   const f={ArrowLeft:()=>pan(50,0),ArrowRight:()=>pan(-50,0),ArrowUp:()=>pan(0,50),ArrowDown:()=>pan(0,-50),'+':()=>zoom(1.4),'=':()=>zoom(1.4),'-':()=>zoom(.7),Home:reset,Enter:()=>locate(selected),Escape:()=>$('#atlasBack').click()}[e.key]
    if(f){e.preventDefault();f()}
   }
   const pointers=new Map()
@@ -460,9 +549,8 @@ const Atlas=(()=>{
    if(moved>5)return
    const n=hit(e.offsetX,e.offsetY)
    if(n){
-    if(n===selected&&!clan.value&&!q.value&&n.links.some(match)){$('#inspect23 a').click();return}
-    q.value='';clearClan();hover=null;inspect(n);if(cam.z<2)locate(n)
-    if(w<650)canvas.scrollIntoView({block:'center'})
+    if(n===selected&&!clan.value&&!q.value&&n.links.some(match)){$('#inspect23 a')?.click();return}
+    pick(n)
    }
   }
   canvas.onpointercancel=e=>pointers.delete(e.pointerId)
@@ -474,7 +562,7 @@ const Atlas=(()=>{
    $('#mapStatus').hidden=true;size()
   }
   populate();raf=requestAnimationFrame(run)
-  return ()=>{disposed=true;photos.clear();observer.disconnect();theme.disconnect();cancelAnimationFrame(raf);cancelAnimationFrame(renderId)}
+  return ()=>{disposed=true;photos.clear();marks.clear();observer.disconnect();theme.disconnect();cancelAnimationFrame(raf);cancelAnimationFrame(renderId)}
  }
  return {screen,center(v){focus=v;currentClan='';filter='';includeSolo=!proofsByPerson.has(v);cam={x:0,y:0,z:1}},selected:()=>typeof focus==='number'?focus:16,stop(){dispose?.();dispose=null}}
 })()
