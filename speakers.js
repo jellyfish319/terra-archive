@@ -138,7 +138,9 @@ const novelSpeaker=(()=>{
  }
  return (s,n)=>{
   const r=s.lines[n],w=r[0]
-  if(!w||r[5]?.options||audioOnly.test(w))return {}
+  if(!w||r[5]?.options)return {}
+  // Keep anonymous sound cues unlinked. A source-verified caller may speak over the radio.
+  if(audioOnly.test(w)&&!(w==='통신기 소리'&&s.speaking?.[n]!=null))return {}
   // In 오랜만 the siblings speak from off screen before Rockrock identifies both.
   if(s.id==='level_act13mini_st01'&&w==='???'){
    const reveal=[['락락 누나, 잠깐만요!','아근'],['(오빠, 여긴 너무 신기해','소백'],['(하하, 그러게. 나도 이렇게','아근']].find(([prefix])=>r[1].startsWith(prefix))
