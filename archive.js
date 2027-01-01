@@ -1,8 +1,9 @@
 const cardArt=['maria_nearl','pinus_sylvestris','near_light','an_obscure_wanderer']
 const names=DB.cast.map(p=>p.name),real=DB.cast.map(p=>p.sub),alias=DB.cast.map(p=>p.aliases)
-const cast=names.map((_,i)=>i)
+const profileId=i=>DB.cast[i]?.redirect??i
+const cast=names.map((_,i)=>i).filter(i=>profileId(i)===i)
 const variants=DB.variants, origins=new Map(variants.flatMap(arr=>arr.map(i=>[i,arr[0]])))
-const identity=i=>origins.get(i)??i
+const identity=i=>origins.get(profileId(i))??profileId(i)
 function group(i){return DB.cast[i].npc?'NPC':!dossier[DB.people[i]]?.[1]?'임시 모집':'오퍼레이터'}
 function artbook(i){
  let item=DB.cast[i]

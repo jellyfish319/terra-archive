@@ -58,6 +58,7 @@ for(const s of S.filter(s=>s.beforeId)){
  if(at>=0){ch.splice(ch.indexOf(s),1);ch.splice(at,0,s)}
 }
 if(st.favoriteIds)st.fav=st.favoriteIds.map(x=>DB.people.indexOf(x)).filter(i=>i>=0)
+st.fav=[...new Set(st.fav.map(profileId))]
 st.later??=[];st.choices??={};st.form??=0;st.history??=[];st.minutes??={}
 if(!st.version){
  for(let s of S.filter(x=>x.legacy)){
@@ -277,7 +278,7 @@ function eventPage(i){
 function choosePerson(i,path){
  openBox(head('INDEX','인물 찾기')+`<input type="search" placeholder="오퍼레이터명, 본명, 별칭 검색" id="personQ" aria-label="인물 찾기"><div class="switches">${['전체','오퍼레이터','NPC','즐겨찾기'].map((t,n)=>btn('drawPeople('+n+')',t)).join('')}</div><select id="campFilter" aria-label="진영 선택" onchange="drawPeople()"><option value="">전체 진영</option>${Object.entries(camps).map(([id,t])=>`<option value="${id}">${t}</option>`).join('')}</select><div id="options" data-scroll-region></div>`)
  let filter=0
- window.drawPeople=(n=filter)=>{filter=n;let q=$('#personQ').value.trim().toLowerCase();let results=names.map((_,i)=>i).filter(j=>(!$('#campFilter').value||DB.cast[j].camps?.includes($('#campFilter').value))&&[...alias[j],...(DB.cast[j].scoped||[]),DB.cast[j].en||'',DB.people[j]].some(t=>t.toLowerCase().includes(q))&&(!n||(n===1?!DB.cast[j].npc:n===2?DB.cast[j].npc:st.fav.includes(j)))).sort((a,b)=>names[a].localeCompare(names[b],'ko'))
+ window.drawPeople=(n=filter)=>{filter=n;let q=$('#personQ').value.trim().toLowerCase();let results=cast.filter(j=>(!$('#campFilter').value||DB.cast[j].camps?.includes($('#campFilter').value))&&[...alias[j],...(DB.cast[j].scoped||[]),DB.cast[j].en||'',DB.people[j]].some(t=>t.toLowerCase().includes(q))&&(!n||(n===1?!DB.cast[j].npc:n===2?DB.cast[j].npc:st.fav.includes(j)))).sort((a,b)=>names[a].localeCompare(names[b],'ko'))
  dlg.querySelectorAll('.switches button').forEach((b,j)=>b.classList.toggle('on',n===j))
  $('#options').scrollTop=0
  $('#options').innerHTML=results.map(j=>btn("dlg.close();go('"+path+'/'+j+"')",face(j)+names[j],i===j?'on':'')).join('')||'<p>일치하는 인물이 없습니다.</p>'}

@@ -126,6 +126,11 @@ function render(){
  Player.leave()
  graphObserver?.disconnect(); Atlas.stop(); releaseFilms()
  clearTimeout(timer);dlg.close();let [r,i,j]=location.hash.slice(1).split('/');a=Number(i)||0;b=j==null?undefined:Number(j)
+ if((r==='person'||r==='rel')&&profileId(a)!==a){
+  a=profileId(a);i=String(a)
+  const parts=location.hash.split('/');parts[1]=i
+  history.replaceState(history.state,'',parts.join('/'))
+ }
  if(r==='read'&&(!S[a]||!/^\d+$/.test(i)))r='library'
  if((['event','gallery'].includes(r)&&i!=null&&!E[a])||(['person','rel'].includes(r)&&!DB.cast[a]))r=''
  if(r==='person'&&(!Number.isInteger(b)||b<0||b>4||(b===1&&DB.cast[a].npc)))b=0
