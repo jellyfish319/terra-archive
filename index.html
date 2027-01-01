@@ -50,7 +50,7 @@
   if(!await ready)throw Error('access')
   localStorage.setItem(scope,secret)
   message.textContent='불러오는 중…'
-  const scripts=["icons.js?v=296567ff82", "data.js", "archive.js?v=92541f3125", "reader.js?v=05ecdd3356", "insignia.js", "motions.js", "storylines.js", "evidence.js", "library.js?v=a836874c18", "features.js?v=23fa5a6841", "supplement.js?v=649943aaf0", "folio.js?v=94601f4966", "network.js?v=22e6b48adb", "preferences.js?v=29bfd9ffb8", "speakers.js?v=a3b771cf0e", "world.js?v=02cc9b18a0"].map(src=>new Promise((resolve,reject)=>{
+  const scripts=["icons.js?v=296567ff82", "data.js", "archive.js?v=92541f3125", "reader.js?v=081e6fb983", "insignia.js", "motions.js", "storylines.js", "evidence.js", "library.js?v=a836874c18", "features.js?v=23fa5a6841", "supplement.js?v=649943aaf0", "folio.js?v=94601f4966", "network.js?v=22e6b48adb", "preferences.js?v=29bfd9ffb8", "speakers.js?v=a3b771cf0e", "world.js?v=02cc9b18a0"].map(src=>new Promise((resolve,reject)=>{
    const s=document.createElement('script');s.async=false;s.src=src;s.onload=resolve;s.onerror=reject;document.body.appendChild(s)
   }))
   await Promise.all(scripts)

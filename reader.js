@@ -1,4 +1,14 @@
-const $=s=>document.querySelector(s), main=$('main'),dlg=$('dialog'),S=DB.stories
+const $=s=>document.querySelector(s), main=$('main'),dlg=$('dialog'),S=DB.stories.map(s=>{
+ // Format only confirmed nickname placeholders. Keep source rows intact for bookmarks and citations.
+ if(!s.nicknameRows)return s
+ const lines=s.lines.slice()
+ for(const n of s.nicknameRows){
+  const row=lines[n].slice()
+  row[1]=row[1].replace(/박사\s*박사/g,'박사')
+  lines[n]=row
+ }
+ return {...s,lines}
+})
 const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const titles=[],covers=[]
 const nav=[['','홈','house'],['library','스토리','book-open'],['person','인물 도감','users'],['rel','관계도','network'],['world','진영','library'],['time','연표','history'],['gallery','갤러리','images'],['shelf','내 서재','bookmark']]
@@ -68,6 +78,7 @@ function bar(){
 function faceSource(i){
  if(typeof i==='string')return guestSprites.has(i)?'castface/'+costumeKey(guestSprites.get(i)):''
  const {npc,focus}=DB.cast[i]
+ if(DB.cast[i].faceKey)return DB.cast[i].faceKey
  return focus?art(i):npc?'npc_'+art(i).split('/').at(-1):'face_'+DB.people[i]
 }
 function face(i){
