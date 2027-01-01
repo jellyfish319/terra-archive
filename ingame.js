@@ -1,13 +1,15 @@
-// Desktop reads its own library. Mobile reuses the device's encrypted music cache.
+// Windows reads the local library. Web playback loads only the current cue.
 const Soundtrack=(()=>{
  const audio=new Audio()
- const desktop=()=>location.hostname==='terra.example'||location.protocol==='file:'
- let enabled=location.hostname==='terra.example'&&st.bgmEnabled!==false,playing='',gain=1,status=''
- let ctx,level,source,device,opening,saveError='',generation=0,started=false
+ const desktop=location.hostname==='terra.example'||location.protocol==='file:'
+ let enabled=st.bgmEnabled??(location.protocol!=='file:'),playing='',gain=1,status=''
+ let ctx,level,job
+ const sources=new Set()
  const volume=()=>Math.min(1,Math.max(0,Number(st.bgmVolume??.5)))
  function setVolume(){
-  audio.volume=Math.min(1,Math.max(0,gain*volume()))
-  if(level)level.gain.value=audio.volume
+  const value=Math.min(1,Math.max(0,gain*volume()))
+  audio.volume=value
+  if(level)level.gain.value=value
  }
  function paint(){
   $('.stageMusic')?.setAttribute('aria-pressed',String(enabled))
@@ -16,23 +18,59 @@ const Soundtrack=(()=>{
   toggle.textContent=enabled?'끄기':'켜기'
   toggle.setAttribute('aria-pressed',String(enabled))
   $('#musicState').textContent=status
-  const cache=$('#cacheMusic')
-  if(!cache)return
-  const done=device&&device.count===device.total
-  cache.disabled=!device||done
-  cache.textContent=done?'저장 완료':device?.busy?'저장 중지':started?'이어서 저장':'전체 저장'
-  $('#cacheStatus').textContent=saveError||(done?'이 기기에 저장됨':started&&device?'저장 '+(device.count?Math.max(1,Math.floor(100*device.count/device.total)):0)+'%':'약 754MB')
- }
- const issue=e=>e.name==='QuotaExceededError'?'기기 저장 공간을 확인하세요.':e.message==='access'?'개인 접속 키로 다시 열어 주세요.':'PC에서 음악 동기화를 실행한 뒤 다시 시도하세요.'
- async function library(){
-  if(!opening)opening=ArchiveRadio.library()
-  try{device=await opening;return device}finally{opening=null;paint()}
  }
  function reset(){
-  generation++;playing=''
-  audio.onended=audio.onerror=null;audio.pause()
-  audio.removeAttribute('src');audio.load()
-  if(source){source.onended=null;source.stop();source.disconnect();source=null}
+  job?.abort();job=null;playing='';status=''
+  if(desktop){
+   audio.onended=audio.onerror=null;audio.pause()
+   audio.removeAttribute('src');audio.load()
+  }
+  for(const node of sources){node.onended=null;node.stop();node.disconnect()}
+  sources.clear()
+ }
+ function fail(e){
+  enabled=false;reset()
+  status=e.name==='NotAllowedError'?'재생하려면 켜기를 누르세요.':e.message==='access'?'개인 접속 키로 다시 열어 주세요.':desktop?'음원을 재생할 수 없습니다.':'음악을 불러오지 못했어요. 켜기를 눌러 다시 시도하세요.'
+  paint()
+ }
+ // Resume inside the gesture that selects an episode, before the hash changes.
+ function unlock(){
+  if(desktop||!enabled||ctx?.state==='running')return
+  try{
+   if(!ctx){
+    ctx=new AudioContext()
+    level=ctx.createGain();level.connect(ctx.destination);setVolume()
+    ctx.onstatechange=()=>{
+     if(enabled&&ctx.state==='running'&&$('.gameBar'))sync()
+    }
+   }
+   if(ctx.state!=='running')ctx.resume().catch(()=>{})
+  }catch(e){fail(e)}
+ }
+ if(!desktop)for(const event of ['click','keydown','touchend']){
+  document.addEventListener(event,e=>{if(e.isTrusted)unlock()},{capture:true,passive:true})
+ }
+ async function stream(track,loop,signal){
+  async function decode(name){
+   const bytes=await ArchiveStream.read(name,signal)
+   if(!signal.aborted)return ctx.decodeAudioData(bytes)
+  }
+  function start(buffer,repeat,when){
+   const node=ctx.createBufferSource()
+   sources.add(node);node.buffer=buffer;node.loop=repeat
+   node.connect(level)
+   node.onended=()=>{node.disconnect();sources.delete(node)}
+   node.start(when)
+  }
+  const first=await decode(track)
+  if(signal.aborted)return
+  const when=ctx.currentTime
+  start(first,!loop,when)
+  status='재생 중';paint()
+  if(loop){
+   const next=await decode(loop)
+   if(!signal.aborted)start(next,true,Math.max(when+first.duration,ctx.currentTime))
+  }
  }
  function sync(){
   const table=sceneCues.audio[cur.num]
@@ -49,45 +87,34 @@ const Soundtrack=(()=>{
   const [start,intro,loop,v]=cue,id=cur.num+'/'+start
   gain=v;setVolume()
   if(id===playing){paint();return}
-  reset();playing=id
-  const ticket=generation
+  reset()
+  if(!desktop){
+   unlock()
+   if(!enabled)return
+   if(ctx.state!=='running'){status='화면을 터치하면 재생됩니다.';paint();return}
+  }
+  playing=id;job=new AbortController()
+  const signal=job.signal
   status='불러오는 중…';paint()
   async function play(track,repeat){
    try{
-    if(desktop()){
-     audio.src='bgm/'+encodeURIComponent(track)+'.mp3';audio.loop=repeat
-     audio.onended=()=>{if(ticket===generation&&loop)play(loop,true)}
-     await audio.play()
-    }else{
-     const db=device||await library()
-     const buffer=await ctx.decodeAudioData(await db.read(track))
-     if(ticket!==generation)return
-     source=ctx.createBufferSource();source.buffer=buffer;source.loop=repeat
-     source.connect(level)
-     source.onended=()=>{if(ticket===generation&&!repeat&&loop)play(loop,true)}
-     source.start()
-     if(!repeat&&loop)db.read(loop).then(paint,()=>{})
-    }
-    if(ticket===generation){status='재생 중';paint()}
+    if(!desktop)return await stream(track,repeat?null:loop,signal)
+    audio.src='bgm/'+encodeURIComponent(track)+'.mp3';audio.loop=repeat
+    audio.onended=()=>{if(!signal.aborted&&loop)play(loop,true)}
+    await audio.play()
+    if(!signal.aborted){status='재생 중';paint()}
    }catch(e){
-    if(ticket!==generation||e.name==='AbortError')return
-    if(desktop()&&!repeat&&loop&&e.name!=='NotAllowedError')return play(loop,true)
-    enabled=false;reset()
-    status=e.name==='NotAllowedError'?'재생하려면 켜기를 누르세요.':desktop()?'음원을 재생할 수 없습니다.':issue(e)
-    paint()
+    if(signal.aborted)return
+    if(desktop&&!repeat&&loop&&e.name!=='NotAllowedError')return play(loop,true)
+    fail(e)
    }
   }
   play(intro||loop,!intro)
  }
  function menu(){
   openBox(`<section class="audioPanel"><h2>배경 음악</h2><div><button id="musicToggle" class="primary"></button><input type="range" id="musicGain" min="0" max="100" value="${Math.round(volume()*100)}" aria-label="음량"><output></output></div>
-  <p role="status" id="musicState"></p>
-  ${desktop()?'':'<div class="cacheLine"><button id="cacheMusic"></button><span id="cacheStatus"></span></div>'}</section>`)
+  <p role="status" id="musicState"></p></section>`)
   $('#musicToggle').onclick=()=>{
-   if(!desktop()&&!enabled){
-    if(!ctx){ctx=new AudioContext();level=ctx.createGain();level.connect(ctx.destination)}
-    ctx.resume().catch(()=>{})
-   }
    enabled=!enabled;st.bgmEnabled=enabled;save();sync()
   }
   const slider=$('#musicGain')
@@ -96,18 +123,7 @@ const Soundtrack=(()=>{
    slider.nextElementSibling.value=slider.value+'%'
   }
   slider.onchange=save
-  slider.oninput()
-  if(!desktop()){
-   if(!device)library().catch(e=>{saveError=issue(e);paint()})
-   $('#cacheMusic').onclick=async()=>{
-    saveError='';started=true
-    if(!device.busy)navigator.storage?.persist?.().catch(()=>{})
-    try{const job=device.sync(paint);paint();await job}
-    catch(e){saveError=issue(e)}
-    paint()
-   }
-  }
-  paint()
+  slider.oninput();paint()
  }
  return {menu,sync,reset}
 })()

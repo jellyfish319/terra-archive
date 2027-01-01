@@ -53,8 +53,6 @@ body.hideGame .gameBar,body.hideGame .stage :is(.dialogue,.showScene){visibility
 .audioPanel input{min-width:0;max-width:100%;flex:1;accent-color:var(--accent)}
 .audioPanel p{margin:0;overflow-wrap:anywhere;word-break:keep-all}
 .audioPanel p:empty{display:none}
-.audioPanel .cacheLine{border-top:1px solid var(--line);padding-top:12px;flex-wrap:wrap;font-size:var(--font-small)}
-.audioPanel .cacheLine span{flex:1;min-width:8ch;word-break:keep-all}
 .audioPanel button{min-height:48px}
 .audioPanel output{min-width:4ch}
 .storyLog small{color:var(--secondary);font-size:var(--font-small);margin-left:10px}
