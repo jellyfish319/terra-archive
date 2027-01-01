@@ -60,7 +60,7 @@ const nodeLayouts=[
 ]
 function peerTable(rows){
  return '<div class="starMap tableMap"><div class="peerTable" data-scroll-region role="group" aria-label="인물 목록">'+rows.map(({j,label,proofs},i)=>
-  `<button class="peerItem" aria-pressed="false" onclick="inspectPeer(${i})">${typeof j==="string"?'<span class="face guestFace">'+esc(j.slice(0,1))+'</span>':face(j)}<b>${esc(names[j]??j)}</b><span>${esc(label)}</span><small>${proofs?proofs.length+'건':''}</small></button>`
+  `<button class="peerItem" aria-pressed="false" onclick="inspectPeer(${i})">${face(j)}<b>${esc(names[j]??j)}</b><span>${esc(label)}</span><small>${proofs?proofs.length+'건':''}</small></button>`
  ).join('')+'</div><div class="starInfo" aria-live="polite"></div></div>'
 }
 function orbit(v,rows,kind){
@@ -74,7 +74,7 @@ function orbit(v,rows,kind){
  })).join('')
  const nodes=rows.map(({j,label},i)=>{
   const [x,y]=coords[i]
-  return `<button class="starNode" ${Math.abs(y-50)<5?"data-mid":""} title="${esc(nationName(affiliation(j)))}" style="${portraitStyle(j)};--order:${i};--x:${x}%;top:${y}%" aria-pressed="false" onclick="inspectPeer(${i})">${typeof j==="string"?'<span class="face guestFace">'+esc(j.slice(0,1))+'</span>':face(j)}<b>${esc(names[j]??j)}</b><em>${esc(label)}</em></button>`
+  return `<button class="starNode" ${Math.abs(y-50)<5?"data-mid":""} title="${esc(nationName(affiliation(j)))}" style="${portraitStyle(j)};--order:${i};--x:${x}%;top:${y}%" aria-pressed="false" onclick="inspectPeer(${i})">${face(j)}<b>${esc(names[j]??j)}</b><em>${esc(label)}</em></button>`
  }).join('')
  return `<div class="starMap"><div class="starField"><div class="starWheel" data-count="${rows.length}">
  <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${mesh}${edges}</svg>
@@ -86,7 +86,8 @@ function peerInfo(v,{j,label,k,n,proofs}){
   const guest=typeof j==='string'
   const name=guest?esc(j):link('person/'+j,esc(names[j])+' ↗')+nextNetwork(v,j)
   const jump=s?link('read/'+k+'/'+n,'<span>'+esc(s.code)+'　'+esc(s.title)+'</span><strong>장면 보기 ↗</strong>','sceneProof'):proofJump(proofs[0])
-  const artPanel=guest?'':'<div class="starArt" style="--person:url('+art(j)+'.webp)"></div>'
+  const image=guest?(guestSprites.has(j)?'poses/'+guestSprites.get(j):''):art(j)
+  const artPanel=image?'<div class="starArt" style="--person:url('+image+'.webp)"></div>':''
   return `${artPanel}<div class="starBio"><small>${esc(names[v])}　 /　 ${esc(label)}</small>
    <div class="starName">${name}</div>${proofCard(proofs)}${jump}</div>`
  }

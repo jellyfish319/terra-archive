@@ -321,13 +321,15 @@ function draw(){
  let previous=null
  function para([w,t,img,cg,,choice],n){
   if(!visible(n))return ''
-  const i=who(w,s,n),scene=stageOn(),decision=choice?.options
+  const scene=stageOn(),decision=choice?.options
+  const {person:i,key}=scene?{person:who(w,s,n)}:novelSpeaker(s,n)
+  const voice=w+'|'+(i??key??'')
   const insertCG=!scene&&cg&&s.lines[n-1]?.[2]!==img
-  const joined=!scene&&!insertCG&&!decision&&previous===w
-  previous=decision?null:w
+  const joined=!scene&&!insertCG&&!decision&&previous===voice
+  previous=decision?null:voice
   const speaker=!w||joined?'':i==null?'<b>'+esc(w)+'</b>':link('person/'+i,esc(w),'gold')
   const body=decision?'<div class="decisions">'+decision.map(([,label],k)=>`<button aria-pressed="${choiceAt(n)===decision[k][0]}" onclick="pick(${n},${k})">${esc(label)}</button>`).join('')+'</div>':speaker+esc(t)
-  const portrait=i==null||scene||joined||decision?'':`<a href="#person/${i}" aria-label="${esc(w)}">${face(i)}</a>`
+  const portrait=scene||joined||decision?'':key?'<span class="linePortrait">'+spriteFace(key)+'</span>':i==null?'':`<a href="#person/${i}" aria-label="${esc(w)}">${face(i)}</a>`
   const player=filmAt(s,n),after=s.videos?.some(v=>v[0]===n&&v[2]==='after')
   return (after?'':player)+(insertCG?pic(img,'cg'):'')+`<article ${scene?'data-scroll-region aria-live="polite"':''} id="l${n}" class="${decision?'decision':w?'spoken':'narr'}${joined?' joined':''}">${portrait}<div>${body}</div>${btn('note('+n+')',icon('bookmark'),mark(s,n) in st.marks?'gold':'','문장 저장')}</article>`+(after?player:'')
  }

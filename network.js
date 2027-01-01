@@ -205,7 +205,7 @@ const Atlas=(()=>{
    selected=n;focus=n.id
    near=new Set(n.links.filter(match).map(e=>other(e,n)))
    const dest=n.guest?(near.size?relationURL(n.links.find(match)):null):'rel/'+n.id
-   $('#inspect23').innerHTML=`<div>${n.guest?'':face(n.id)}<div><b>${esc(n.name)}</b>${factionTag(n.camp)}<small>${near.size}명과 연결</small></div></div>`+
+   $('#inspect23').innerHTML=`<div>${n.guest&&!guestSprites.has(n.id)?'':face(n.id)}<div><b>${esc(n.name)}</b>${factionTag(n.camp)}<small>${near.size}명과 연결</small></div></div>`+
     (near.size?link(dest,(n.guest?'관계 근거 보기':'인물 관계도 보기')+icon('arrow-right'),'toLocal'):n.guest?'':link('person/'+n.id,'인물 도감 열기 ↗'))
    indexLimit=50;index();draw()
   }
@@ -291,7 +291,7 @@ const Atlas=(()=>{
   const photos=new Map()
   let disposed=false
   function photo(n){
-   if(n.guest)return
+   if(n.guest&&!guestSprites.has(n.id))return
    if(photos.has(n)){
     const current=photos.get(n)
     photos.delete(n);photos.set(n,current)
@@ -333,7 +333,7 @@ const Atlas=(()=>{
    for(const n of visible){
     const main=n===focusNode||n===selected
     if(searching&&!n.hot)continue
-    if(n.guest&&!main&&!(searching&&results.length===1))continue
+    if(n.guest&&!guestSprites.has(n.id)&&!main&&!(searching&&results.length===1))continue
     const center=main&&!searching||searching&&n.hot&&results.length===1
     if(!center&&zoom<1.35&&(portraits.length>=(small?3:7)||!n.camp||seen.has(n.camp)||n.links.length<7))continue
     if(!center&&(blocked(n.px,n.py,28)||n.px<15||n.py<15||n.px>w-15||n.py>h-15))continue
@@ -376,7 +376,7 @@ const Atlas=(()=>{
     circle(x,y,r+5,base);circle(x,y,r+(primary?3.6:2.2),n.tint);circle(x,y,r,base)
     ctx.save();ctx.clip()
     if(img?.complete&&img.naturalWidth){
-     const [cx,cy,width]=DB.cast[n.id].focus||[.5,.5,1]
+     const [cx,cy,width]=DB.cast[n.id]?.focus||[.5,.5,1]
      const side=img.naturalWidth*width
      ctx.drawImage(img,img.naturalWidth*cx-side/2,img.naturalHeight*cy-side/2,side,side,x-r,y-r,2*r,2*r)
      loaded++

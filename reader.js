@@ -41,10 +41,12 @@ function bar(){
  $('header').innerHTML=folioHeader(logo)
 }
 function faceSource(i){
+ if(typeof i==='string')return guestSprites.has(i)?'castface/'+costumeKey(guestSprites.get(i)):''
  const {npc,focus}=DB.cast[i]
  return focus?art(i):npc?'npc_'+DB.people[i].split('/').at(-1):'face_'+DB.people[i]
 }
 function face(i){
+ if(typeof i==='string')return guestSprites.has(i)?spriteFace(costumeKey(guestSprites.get(i))):'<span class="face guestFace">'+esc(i.slice(0,1))+'</span>'
  const {npc,focus}=DB.cast[i],src=faceSource(i)
  let style='background-image:url('+src+'.webp)'
  if(focus){
