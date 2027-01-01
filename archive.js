@@ -26,6 +26,8 @@ function hits(s,i){
  const aliases=alias[i].filter(Boolean)
  const data=S.map(story=>{
   const {direct=[],shown=[]}=story.byActor.get(i)||{}
+  const local=story.localNames
+  const scoped=local?[...aliases.filter(n=>!Object.hasOwn(local,n)),...Object.keys(local).filter(n=>local[n]===i)]:aliases
   const mentions=[]
   story.lines.forEach((r,n)=>{
    if(who(r[0],story,n)===i)return
@@ -33,7 +35,7 @@ function hits(s,i){
    if(names[i]==='미오 (극동)'&&E[story.e].key==='act44side'&&r[1].includes('미오')){mentions.push(n);return}
    if(({story_mberry_1_1:'구조대 대장',story_glider_1_1:'리디아',story_dagda_1_1:'핀'})[story.id]===names[i])return
    const t=r[1]
-   if(aliases.some(x=>t.includes(x)&&(x!=='니어'||!/[가-힣]니어|니어 가문|마리아 니어|무에나 니어/.test(t))&&(x.length>1||t.split(/[^가-힣a-zA-Z0-9]+/).includes(x))))mentions.push(n)
+   if(scoped.some(x=>t.includes(x)&&(x!=='니어'||!/[가-힣]니어|니어 가문|마리아 니어|무에나 니어/.test(t))&&(x.length>1||t.split(/[^가-힣a-zA-Z0-9]+/).includes(x))))mentions.push(n)
   })
   return {direct,mentions,shown}
  })

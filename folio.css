@@ -48,6 +48,7 @@ body[data-view=read] #page .paper{max-width:896px}
 body[data-view=read] #page .paper .chapterHero{border-bottom:1px solid var(--sub);margin-bottom:32px}
 body[data-view=read] #page .paper .chapterHero h1{font-size:clamp(2rem,4vw,3.5rem)}
 body[data-view=read] #page .paper .chapterHero:before{clip-path:none;border-radius:12px}
+body[data-view=read] #page .paper .chapterHero.personalHero:before{background-size:contain;background-position:center}
 body[data-view=read] #page .paper article{line-height:1.95}
 body[data-view=read] #page .paper article .face{border-radius:50%}
 body[data-view=read] #page .stage>div:last-child{background:#10141ef2;border-top:1px solid #ffffff3d}

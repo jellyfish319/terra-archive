@@ -24,7 +24,7 @@ function speakingPair(s,j){
  if(!w||!left||!right||f!==0||Object.hasOwn(s.speaking||{},j)||!/[&＆/]/.test(w))return
  const labels=w.split(/\s*[&＆/]\s*/)
  if(labels.length!==2)return
- const ids=labels.map(n=>speakerIds.get(n)),onStage=[left,right].map(k=>artOwners.get(artBase(k)))
+ const ids=labels.map(n=>who(n,s,j)),onStage=[left,right].map(k=>artOwners.get(artBase(k)))
  if(ids[0]!==ids[1]&&ids.every(v=>v!=null&&onStage.includes(v)))return ids
 }
 S.forEach((s,i)=>{

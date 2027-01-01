@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="reading.css?v=ec2a7efb72">
 <link rel="stylesheet" href="atlas.css?v=82dd930c0d">
 <link rel="stylesheet" href="world.css?v=3ac034c2ca">
-<link rel="stylesheet" href="supplement.css?v=c297c5a9ed"><link rel="stylesheet" href="terminal.css?v=1338106bb8"><link rel="stylesheet" href="console.css?v=95c36b03d0"><link rel="stylesheet" href="archive-shell.css?v=a508d6760a"><link rel="stylesheet" href="atlas21.css?v=c54b2465fa"><link rel="stylesheet" href="folio.css?v=55cb0f2682"><link rel="stylesheet" href="network.css?v=88b86814d4"><link rel="stylesheet" href="reader-room.css?v=30e59ce1d8"><script src="console.js?v=2976e3ffde"></script><body><header></header><main><div class="wrap inner" style="max-width:640px;padding-top:14vh">
+<link rel="stylesheet" href="supplement.css?v=c297c5a9ed"><link rel="stylesheet" href="terminal.css?v=1338106bb8"><link rel="stylesheet" href="console.css?v=95c36b03d0"><link rel="stylesheet" href="archive-shell.css?v=a508d6760a"><link rel="stylesheet" href="atlas21.css?v=c54b2465fa"><link rel="stylesheet" href="folio.css?v=d2db321524"><link rel="stylesheet" href="network.css?v=88b86814d4"><link rel="stylesheet" href="reader-room.css?v=30e59ce1d8"><script src="console.js?v=2976e3ffde"></script><body><header></header><main><div class="wrap inner" style="max-width:640px;padding-top:14vh">
 <small style="color:var(--cyan)">TERRA ARCHIVE　 /　 PERSONAL</small><h1>테라 기록 보관소</h1>
 <p id="status" role="status">개인 접속 링크 또는 QR 코드로 열어 주세요.</p>
 <form id="unlock"><input type="password" aria-label="개인 접속 키" placeholder="개인 접속 키" required autocomplete="off"><button class="primary">열기</button></form>
@@ -50,7 +50,7 @@
   if(!await ready)throw Error('access')
   localStorage.setItem(scope,secret)
   message.textContent='한국어 본문과 인물 색인 불러오는 중…'
-  const scripts=["icons.js?v=296567ff82", "data.js", "archive.js?v=7a624d8e6b", "reader.js?v=b4ff685cf0", "insignia.js", "motions.js", "storylines.js", "evidence.js", "library.js?v=fcfb64e17c", "features.js?v=92d9abdba7", "supplement.js?v=d2c72fccd2", "folio.js?v=cec07b29a8", "network.js?v=dd0558d339", "preferences.js?v=cb571d148f", "speakers.js?v=ed8f3b7434", "world.js?v=355b7aeda1"].map(src=>new Promise((resolve,reject)=>{
+  const scripts=["icons.js?v=296567ff82", "data.js", "archive.js?v=ff268589c5", "reader.js?v=8938157819", "insignia.js", "motions.js", "storylines.js", "evidence.js", "library.js?v=07dd04c4ad", "features.js?v=ef46eca88f", "supplement.js?v=d2c72fccd2", "folio.js?v=cec07b29a8", "network.js?v=dd0558d339", "preferences.js?v=cb571d148f", "speakers.js?v=a3b771cf0e", "world.js?v=355b7aeda1"].map(src=>new Promise((resolve,reject)=>{
    const s=document.createElement('script');s.async=false;s.src=src;s.onload=resolve;s.onerror=reject;document.body.appendChild(s)
   }))
   await Promise.all(scripts)

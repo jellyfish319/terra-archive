@@ -2,12 +2,44 @@ const $=s=>document.querySelector(s), main=$('main'),dlg=$('dialog'),S=DB.storie
 const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const titles=[],covers=[]
 const nav=[['','홈','house'],['library','스토리','book-open'],['person','인물 도감','users'],['rel','관계도','network'],['world','진영','library'],['time','연표','history'],['gallery','갤러리','images'],['shelf','내 서재','bookmark']]
-const who=(n,s,j)=>s?.speaking&&Object.hasOwn(s.speaking,j)?s.speaking[j]:speakerIds.get(n==='Thermal-EX'&&DB.events[s?.e]?.key==='sandbox_2'?'THRM-EX':n)
+const who=(n,s,j)=>s?.speaking&&Object.hasOwn(s.speaking,j)?s.speaking[j]:
+ s?.localNames&&Object.hasOwn(s.localNames,n)?s.localNames[n]:speakerIds.get(n==='Thermal-EX'&&DB.events[s?.e]?.key==='sandbox_2'?'THRM-EX':n)
 const art=(i,v=1)=>DB.cast[i].npc?(DB.cast[i].portrait||DB.people[i]):DB.people[i]+'_'+v,icon=n=>icons[n]||'',pic=(n,c='')=>`<img class="${c}" loading="${c==='cg'||c==='lazy'?'lazy':'eager'}" src="${n}.webp" alt="">`
 const link=(url,t,c='')=>`<a class="${c}" href="#${url}">${t}</a>`
 const btn=(doit,t,c='',label='')=>`<button class="${c}" onclick="${doit}" ${label?'aria-label="'+label+'" title="'+label+'"':''}>${t}</button>`
 const head=(en,t)=>`<div class="heading"><h2>${t}</h2><small>${en}</small></div>`
-const st=Object.assign({pos:{},done:{},marks:{},fav:[],size:19,mode:0,theme:4},JSON.parse(localStorage.terra||'{}'))
+function loadLibrary(raw){
+ const data=JSON.parse(raw)
+ if(!data||typeof data!=='object'||Array.isArray(data))throw Error('library')
+ const prefs={pos:{},done:{},marks:{},fav:[],size:19,mode:0,theme:4,...data}
+ for(const key of ['pos','done','marks','minutes','choices','portraits']){
+  if(prefs[key]===undefined)continue
+  if(!prefs[key]||typeof prefs[key]!=='object'||Array.isArray(prefs[key]))throw Error(key)
+ }
+ for(const key of ['fav','favoriteIds','later','history'])if(key in prefs&&!Array.isArray(prefs[key]))throw Error(key)
+ if(![0,1,2].includes(prefs.form))prefs.form=0
+ prefs.fav=prefs.fav.filter(i=>Number.isInteger(i)&&DB.cast[i])
+ for(const [id,n]of Object.entries(prefs.pos))if(!Number.isInteger(n)||n<0)delete prefs.pos[id]
+ for(const [id,k]of Object.entries(prefs.portraits||{})){
+  const p=DB.cast[DB.people.indexOf(id)]
+  if(DB.forms.includes(id)){
+   if(typeof k!=='string'||!k.startsWith(id+'_')||!/^char_[a-z0-9_+-]+$/i.test(k))delete prefs.portraits[id]
+   continue
+  }
+  if(!p)continue
+  if(![id+'_1',id+'_2',id+'_3',...(p?.skins||[]).map(row=>row[0])].includes(k))delete prefs.portraits[id]
+ }
+ return prefs
+}
+const st=(()=>{
+ const raw=localStorage.terra||'{}'
+ try{return loadLibrary(raw)}
+ catch{
+  // Retain unreadable data so startup does not destroy the user's only backup.
+  localStorage.setItem('terra-recovery-'+Date.now(),raw)
+  return loadLibrary('{}')
+ }
+})()
 delete st.protect
 const save=()=>{st.favoriteIds=st.fav.map(i=>DB.people[i]).filter(Boolean);localStorage.terra=JSON.stringify(st)}, list=i=>chapters[i]||[], idx=s=>s.num
 const count=i=>list(i).filter(s=>st.done[s.id]).length
@@ -25,7 +57,7 @@ function backup(){let a=document.createElement('a');a.download='terra.json';a.hr
 function previewMotion(){
  $('#effectSample').innerHTML='<i></i><i></i><i></i><i></i>'
 }
-async function restore(el){try{let x=JSON.parse(await el.files[0].text());if(x.portraits)for(let k of Object.values(x.portraits))if(!/^char_[a-z0-9_+-]+$/i.test(k))throw Error();if(!x.pos||!x.marks||!x.done||!Array.isArray(x.fav))throw Error();if(confirm('현재 읽기 기록과 메모를 바꿀까요?')){localStorage.terra=JSON.stringify(x);location.reload()}}catch{alert('기록 파일을 확인해 주세요.')}}
+async function restore(el){try{let raw=await el.files[0].text(),x=JSON.parse(raw);loadLibrary(raw);if(x.portraits)for(let k of Object.values(x.portraits))if(!/^char_[a-z0-9_+-]+$/i.test(k))throw Error();if(!x.pos||!x.marks||!x.done||!Array.isArray(x.fav))throw Error();if(confirm('현재 읽기 기록과 메모를 바꿀까요?')){localStorage.terra=JSON.stringify(x);location.reload()}}catch{alert('기록 파일을 확인해 주세요.')}}
 const shellIcon=path=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`
 const dayIcon=shellIcon('M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0')
 const nightIcon=shellIcon('M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z')
@@ -70,14 +102,16 @@ window.onscroll=()=>{if(route==='time')return syncReturn();if(route!=='read'||st
 function render(){
  graphObserver?.disconnect(); Atlas.stop(); releaseFilms()
  clearTimeout(timer);dlg.close();let [r,i,j]=location.hash.slice(1).split('/');a=Number(i)||0;b=j==null?undefined:Number(j)
- if((r==='event'&&!E[a])||(['person','rel'].includes(r)&&!DB.cast[a]))r=''
+ if(r==='read'&&(!S[a]||!/^\d+$/.test(i)))r='library'
+ if((['event','gallery'].includes(r)&&i!=null&&!E[a])||(['person','rel'].includes(r)&&!DB.cast[a]))r=''
+ if(r==='person'&&(!Number.isInteger(b)||b<0||b>4||(b===1&&DB.cast[a].npc)))b=0
  route=r
- if(r==="person"&&a===16&&/[012]$/.test(location.hash.split("/")[4]||"")){st.form=+location.hash.split("/")[4];save()}
+ if(r==="person"&&a===16&&/^[012]$/.test(location.hash.split("/")[4]||"")){st.form=+location.hash.split("/")[4];save()}
  TerminalUI.cancelBoot()
  bar();window.scrollTo(0,0)
+ main.classList.remove('archiveBoot')
  if(r==='read'&&S[a])return read(S[a],Number.isInteger(b)&&b>=0?b:undefined)
  let fn={'':frontPage,cinema:cinema,world:()=>factions(i),event:()=>eventPage(a),person:()=>i==null?directory():person(a,b||0),rel:()=>i==='all'?Atlas.screen():graphPage(i==null?16:a),time:()=>timeline(i),gallery:()=>gallery(i===undefined?null:a),shelf,find:()=>head('SEARCH','통합 검색')+'<input id="q" type="search" placeholder="스토리, 대사, 인물 검색" aria-label="통합 검색" oninput="debounceSearch()"><div id="results"></div>'}
- main.classList.remove("archiveBoot")
  main.innerHTML=fn[r]?'<div class="wrap inner">'+fn[r]()+'</div>':home()
  if(r==='event')TerminalUI.cover(main.querySelector('.coverArt'))
  if($('#listings')){switchGroup(r==='library'&&labels[i]?i:'all')}

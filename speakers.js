@@ -33,6 +33,7 @@ const guestSprites=new Map(Object.entries({
  "텔라라": "avg_npc_163",
  "흑요석 광부": "avg_npc_998_1"
 }))
+for(const [label,key] of Object.entries(evidence.roleArt||{}))guestSprites.set(label,key)
 const costumeKey=pose=>pose.replace(/~\d+/,'')
 const spriteFace=key=>'<span class="face opFace" aria-hidden="true" style="background-image:url(castface/'+key+'.webp)"></span>'
 
@@ -146,6 +147,7 @@ const novelSpeaker=(()=>{
   const role=roleSprites.get(s.id)
   if(role&&role[0]===w)return role[1]?{key:role[1]}:{}
   const person=who(w,s,n)
+  if(s.voiceArt&&Object.hasOwn(s.voiceArt,n))return {person,key:s.voiceArt[n]}
   if(person!=null)return {person}
   const focused=costume(r)
   const key=focused||recover(s,r,w)
