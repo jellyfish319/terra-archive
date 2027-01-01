@@ -157,7 +157,11 @@ function relations(i){
   const panel=map().querySelector('.starInfo')
   panel.innerHTML=peerInfo(v,row)+(shared?peerRows([row.group]):'')
   const follow=panel.querySelector('.shiftCenter')
-  if(follow)panel.prepend(follow)
+  if(follow){
+   const name=panel.querySelector('.starName')
+   name.insertAdjacentHTML('afterend',factionTag(affiliation(row.j)))
+   panel.querySelector('.starBio').append(follow)
+  }
   const item=map().querySelector('.peerItem[aria-pressed=true]')
   if(item){
    const box=item.parentElement
@@ -355,7 +359,10 @@ function alignNetwork(map){
    const [a,b]=points[el.dataset.from], [c,d]=points[el.dataset.to]
    for(const [k,m] of Object.entries({x1:a,y1:b,x2:c,y2:d}))el.setAttribute(k,m)
   })
-  svg.querySelectorAll('path').forEach((el,i)=>el.setAttribute('d',`M${x} ${y} L${points[i].join(' ')}`))
+  svg.querySelectorAll('path').forEach((el,i)=>{
+   const [tx,ty]=points[i],cx=x+(tx-x)*.56
+   el.setAttribute('d',`M${x} ${y} C${cx} ${y} ${cx} ${ty} ${tx} ${ty}`)
+  })
  }
  graphObserver=new ResizeObserver(update)
  graphObserver.observe(svg)

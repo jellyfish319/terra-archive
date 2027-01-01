@@ -60,9 +60,12 @@ function bar(){
  $('header').innerHTML=folioHeader(logo)
  setToneLabel()
 }
-function face(i){
+function faceSource(i){
  const {npc,focus}=DB.cast[i]
- const src=focus?art(i):npc?'npc_'+DB.people[i].split('/').at(-1):'face_'+DB.people[i]
+ return focus?art(i):npc?'npc_'+DB.people[i].split('/').at(-1):'face_'+DB.people[i]
+}
+function face(i){
+ const {npc,focus}=DB.cast[i],src=faceSource(i)
  let style='background-image:url('+src+'.webp)'
  if(focus){
   const [x,y,w]=focus

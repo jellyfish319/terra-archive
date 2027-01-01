@@ -33,19 +33,8 @@ body .wrap .lens a{color:var(--secondary);font-weight:600;justify-content:center
 body .lens a.active{background:var(--cta);color:var(--cta-text)}
 .lens svg,.graphBack svg,.atlas svg,body #networkMap .shiftCenter svg{width:19px;height:19px;stroke-width:1.7;flex:none}
 body button.graphBack{background:none;color:var(--accent);padding:0 8px;min-height:48px;margin:-10px 0 8px}
-body #networkMap .starField:before{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='70' height='120'%3E%3Cpath d='M0 0L70 120M70 0L0 120M0 60H70M0 0H70M0 120H70' fill='none' stroke='%238294b5' opacity='.12' stroke-width='.8'/%3E%3C/svg%3E") center}
-#networkMap .starWheel line{stroke:var(--wire);stroke-width:1.45;stroke-dasharray:5 5;vector-effect:non-scaling-stroke}
 .meshLegend{position:absolute;left:16px;bottom:12px;display:flex;align-items:center;gap:7px;color:var(--secondary);font-size:.875rem}
 .meshLegend:before{content:"";width:24px;border-top:2px dashed var(--wire)}
-body #networkMap .starWheel .starNode .face{position:relative;outline:none;box-shadow:none;border-radius:0;clip-path:polygon(50% 0,94% 24%,94% 76%,50% 100%,6% 76%,6% 24%);background-color:var(--edge)}
-body #networkMap .starWheel .starNode:before{content:"";position:absolute;inset:-3px auto auto 50%;transform:translateX(-50%);width:calc(var(--d) + 6px);height:calc(var(--d) + 6px);clip-path:polygon(50% 0,94% 24%,94% 76%,50% 100%,6% 76%,6% 24%);background:var(--wire)}
-body #networkMap .starWheel .starNode:is(:hover,:focus-visible,[aria-pressed=true],.starCenter):before{background:var(--accent);transform:translateX(-50%) scale(1.08)}
-body #networkMap .starWheel .starNode.starCenter:before{background:var(--cta)}
-body #networkMap .starWheel .guestFace{background:var(--wash);color:var(--accent)}
-body #networkMap .starWheel .starNode b{border-radius:6px;line-height:1.35;padding:2px 7px}
-body #networkMap .starWheel .starNode:focus-visible b{outline:3px solid var(--accent)}
-body #networkMap .starWheel .starNode[aria-pressed=true] b{background:var(--cta);color:var(--cta-text)}
-body #networkMap .starWheel .starNode em{margin-top:1px}
 body #networkMap .starInfo .shiftCenter{display:flex;gap:12px;padding:12px 16px;min-height:54px;width:100%;font-size:1rem;font-weight:650;color:var(--cta-text);background:var(--cta);grid-column:1/-1;justify-content:flex-start;word-break:keep-all;border-radius:0}
 body #networkMap .starInfo .shiftCenter svg:last-child{margin-left:auto}
 body #networkMap .starInfo .shiftCenter:hover{background:var(--accent);color:var(--base)}
@@ -59,8 +48,8 @@ body #networkMap .starInfo{overflow:hidden;align-content:start}
  body #networkMap .starWheel[data-count="6"]{height:auto}
 }
 /* Global network */
-.atlas{container:atlas / inline-size;--npcDot:#8a799e;--opDot:#416c9d;--tagInk:white}
-html[data-skin=night] .atlas{--npcDot:#c3a5da;--opDot:#81acdc;--tagInk:#111827}
+.atlas{container:atlas / inline-size}
+
 .graphTools{margin-bottom:16px;flex-wrap:wrap}
 .graphTools label:first-child{padding-inline:14px;min-width:0;flex:1 1 230px;border-radius:12px;background:var(--surface);border:1px solid var(--edge)}
 .graphTools #atlasQ{width:100%;padding:4px 0;background:none;border:0;min-height:48px}
@@ -72,8 +61,6 @@ html[data-skin=night] .atlas{--npcDot:#c3a5da;--opDot:#81acdc;--tagInk:#111827}
 .mapStage{display:flex;flex-direction:column}
 .mapCaption{padding:14px 18px;gap:15px;flex-wrap:wrap;color:var(--secondary);font-size:.875rem}
 .mapCaption b{margin-right:auto;color:var(--ink);font-size:1rem}
-.mapCaption span:before{content:"";display:inline-block;width:10px;height:10px;background:var(--opDot);margin-right:6px;border-radius:50%}
-.mapCaption span:last-child:before{background:var(--npcDot)}
 #graphCanvas{cursor:grab;display:block;width:100%;flex:1;min-height:0;touch-action:none;outline-offset:-4px}
 #graphCanvas:active{cursor:grabbing}
 .mapControls{gap:4px;position:absolute;right:10px;bottom:10px}
@@ -145,3 +132,106 @@ body .library #listings .heading h1{font-size:clamp(1.55rem,2.15vw,2.2rem)}
 @container network (max-width:635px){
  body #networkMap .starInfo{scroll-margin-block-end:104px}
 }
+
+/* Faction accents are the same in the graph, its legend and the inspector. */
+:is(.clanTag,.starNode,.clanSelect,#graphIndex i){--clan:var(--dayClan)}
+html[data-skin=night] :is(.clanTag,.starNode,.clanSelect,#graphIndex i){--clan:var(--nightClan)}
+.clanTag{display:inline-flex;gap:7px;font-size:.875rem;align-items:center;line-height:1.4;color:var(--secondary);word-break:keep-all}
+.clanTag:before,#graphIndex i,.clanSelect i{content:"";display:inline-block;flex:none;width:9px;height:9px;border-radius:50%;background:var(--clan)}
+body #networkMap .starField:before{content:none}
+body #networkMap .starField:has(.meshLegend){padding-bottom:30px}
+@container network (max-width:890px){
+ body #networkMap .starBio{display:flex;flex-direction:column;align-items:stretch}
+ body #networkMap .starInfo .starBio .shiftCenter{order:-1;margin:0 0 16px}
+}
+@media(max-width:600px){
+ body main .atlas .mapStage{height:clamp(356px,46dvh,480px)}
+ body main .atlas .mapStage:focus-within{scroll-margin-bottom:100px}
+}
+body #networkMap .starField,.atlas .mapStage{background:var(--graph);border:1px solid var(--edge)}
+body #networkMap .starWheel line{vector-effect:non-scaling-stroke;stroke:var(--wire);stroke-width:1.2;stroke-dasharray:3 6;opacity:.5}
+body #networkMap .starWheel path{stroke-width:1.6;stroke:var(--wire);opacity:.66;fill:none}
+body #networkMap .starWheel path.lit{opacity:1;stroke:var(--accent);stroke-width:2.5}
+body #networkMap .starWheel .starNode .face{
+ border-radius:50%;outline:2px solid var(--clan);outline-offset:3px;box-shadow:0 0 0 4px var(--base);clip-path:none;background-color:var(--edge)
+}
+body #networkMap .starWheel .starNode:is(:hover,:focus-visible,[aria-pressed=true],.starCenter) .face{
+ outline-color:var(--clan);outline-width:3px;box-shadow:0 0 0 4px var(--base),0 0 0 12px color-mix(in srgb,var(--clan) 15%,transparent)
+}
+body #networkMap .starWheel .starNode.starCenter .face{outline-offset:5px;box-shadow:0 0 0 6px var(--base),0 0 0 17px color-mix(in srgb,var(--clan) 13%,transparent)}
+body #networkMap .starWheel .starNode b{font-weight:650;letter-spacing:-.025em;margin-top:12px;background:var(--graph);padding:1px 5px;line-height:1.4}
+body #networkMap .starWheel .starNode[aria-pressed=true] b{color:var(--cta-text);background:var(--cta);border-radius:8px;padding-inline:9px}
+body #networkMap .starWheel .starNode:focus-visible b{outline:3px solid var(--accent)}
+body #networkMap .starWheel .guestFace{background:var(--wash);color:var(--ink)}
+body #networkMap .starWheel .starNode em{margin-top:1px;color:var(--secondary)}
+body #networkMap .starInfo .starBio .starName{font-size:1.6rem;margin:5px 0 0;line-height:1.3}
+body #networkMap .starBio>.clanTag{margin:3px 0 14px}
+body #networkMap .starInfo .shiftCenter{border-radius:12px;margin-top:14px}
+body #networkMap .starInfo .starArt{background-color:var(--surface)}
+body #networkMap .starInfo .starBio{padding:20px}
+body #networkMap .starInfo .shiftCenter svg:last-child{margin-left:auto}
+body .atlas .graphTools .clanSelect{position:relative;display:flex;min-width:0;flex:0 1 186px;max-width:100%;justify-content:space-between;gap:8px;min-height:48px;background:var(--surface);border:1px solid var(--edge);padding:6px 12px;color:var(--ink);font-weight:500}
+body .atlas .graphTools .clanSelect span{overflow-wrap:anywhere;word-break:keep-all;white-space:normal;line-height:1.35;text-align:left}
+body .atlas .graphTools .clanSelect svg{flex:none}
+body .atlas .graphTools .clanSelect:hover{background:var(--hover)}
+body .atlas .graphTools .clanSelect.filtered{border-color:var(--clan)}
+.campPicker{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,194px),1fr));gap:6px}
+body dialog .campPicker button{display:flex;justify-content:space-between;align-items:center;min-height:48px;padding:8px 12px;gap:6px;background:var(--surface);color:var(--ink);border-radius:10px;text-align:left}
+body dialog .campPicker button[aria-pressed=true],body dialog .campPicker button:hover{background:var(--accent-bg);color:var(--accent)}
+.campPicker .clanTag{color:inherit;white-space:normal}
+.campPicker small{color:var(--secondary)}
+body dialog:has(.campPicker){width:min(880px,94vw);background:var(--base);color:var(--ink)}
+body dialog #campHead{margin:10px 0 24px}
+body .atlas .graphTools .clanSelect i{position:absolute;left:14px;pointer-events:none;background:var(--wire)}
+body .atlas .graphTools .clanSelect.filtered i{background:var(--clan)}
+body .atlas .graphTools .clanSelect.filtered{flex-basis:224px}
+body .atlas .graphTools #clan24{width:auto;padding-left:32px}
+body .atlas .mapCaption{padding:12px 16px 4px;justify-content:space-between;gap:6px}
+body .atlas .mapCaption b{font-size:.9rem;font-weight:600}
+#mapKey{display:flex;gap:13px;align-items:center;flex-wrap:wrap;max-width:100%}
+#mapKey .clanTag{font-size:.8rem;gap:4px}
+#mapKey .clanTag:before{margin:0;width:8px;height:8px;background:var(--clan)}
+body .mapControls{border:1px solid var(--edge);background:var(--base);border-radius:14px;gap:0;box-shadow:0 3px 12px #1726400a}
+body .wrap .mapControls button{border:0;border-radius:14px;background:none;font-size:1.14rem}
+body .mapControls button:hover{background:var(--accent-bg)}
+#zoom24{font:600 .84rem var(--display),sans-serif;letter-spacing:.02em;color:var(--secondary);padding:0 9px 0 14px;min-width:58px;text-align:center}
+body #inspect23 .face{border-radius:50%;width:64px;height:64px}
+body #inspect23>div{gap:14px}
+body #inspect23 b{display:block;letter-spacing:-.03em}
+body #inspect23 small{margin-top:2px}
+body #inspect23 .clanTag{margin-top:5px}
+body #graphIndex button{display:grid;grid-template-columns:10px minmax(0,1fr);align-items:center;gap:2px 9px}
+body #graphIndex i{grid-column:1}
+body #graphIndex b,body #graphIndex small{grid-column:2}
+body #graphIndex small{line-height:1.4}
+body #graphIndex #more23{display:block;text-align:center}
+.atlas #graphIndex{padding-inline:10px}
+.atlas #graphIndex h3{font-size:.88rem}
+.atlas #graphIndex>div{border-top:0}
+@container network (max-width:635px){
+ body #networkMap .starWheel .starNode b{font-size:.895rem}
+ body #networkMap .starInfo .starBio{padding:16px}
+}
+@container atlas (max-width:890px){
+ body .atlas .graphTools .clanSelect{flex:1 1 128px}
+ body main .atlas .graphTools #edges23{flex:1 1 112px}
+ #mapKey .clanTag:nth-child(4){display:none}
+}
+@container atlas (max-width:665px){
+ body .atlas .graphTools{gap:6px}
+ body .atlas .graphTools label:first-child{flex:1 1 100%}
+ body .atlas .graphTools label:last-child{min-height:42px}
+ body .atlas .mapStage{height:clamp(394px,54dvh,560px)}
+ body .atlas .mapCaption{padding:12px;gap:4px}
+ #mapKey{gap:5px 10px}
+ #mapKey .clanTag:nth-child(3){display:none}
+ body #inspect23 .face{width:46px;height:46px}
+ body #inspect23>div{gap:9px}
+ body #inspect23{padding:12px}
+}
+@container atlas (max-width:19rem){
+ body .atlas .graphTools .clanSelect{flex-basis:100%}
+ body .atlas .graphTools #clan24{max-width:100%}
+ #zoom24{display:none}
+}
+

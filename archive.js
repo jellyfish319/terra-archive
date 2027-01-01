@@ -55,8 +55,8 @@ function connections(v){
 const nodeLayouts=[
  [],[[72,50]],[[17,50],[83,50]],[[24,26],[24,74],[81,50]],
  [[25,23],[25,77],[75,23],[75,77]],
- [[27,17],[27,77],[13,50],[76,23],[76,77]],
- [[27,17],[27,77],[13,50],[73,17],[87,50],[73,77]]
+ [[21,15],[21,78],[13,47],[78,25],[78,69]],
+ [[23,15],[23,78],[13,47],[77,15],[87,47],[77,78]]
 ]
 function peerTable(rows){
  return '<div class="starMap tableMap"><div class="peerTable" data-scroll-region role="group" aria-label="인물 목록">'+rows.map(({j,label,proofs},i)=>
@@ -74,11 +74,11 @@ function orbit(v,rows,kind){
  })).join('')
  const nodes=rows.map(({j,label},i)=>{
   const [x,y]=coords[i]
-  return `<button class="starNode" ${y===50?"data-mid":""} style="--order:${i};--x:${x}%;top:${y}%" aria-pressed="false" onclick="inspectPeer(${i})">${typeof j==="string"?'<span class="face guestFace">'+esc(j.slice(0,1))+'</span>':face(j)}<b>${esc(names[j]??j)}</b><em>${esc(label)}</em></button>`
+  return `<button class="starNode" ${Math.abs(y-50)<5?"data-mid":""} title="${esc(nationName(affiliation(j)))}" style="${portraitStyle(j)};--order:${i};--x:${x}%;top:${y}%" aria-pressed="false" onclick="inspectPeer(${i})">${typeof j==="string"?'<span class="face guestFace">'+esc(j.slice(0,1))+'</span>':face(j)}<b>${esc(names[j]??j)}</b><em>${esc(label)}</em></button>`
  }).join('')
  return `<div class="starMap"><div class="starField"><div class="starWheel" data-count="${rows.length}">
  <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${mesh}${edges}</svg>
- ${link('person/'+v,face(v)+'<b>'+esc(names[v])+'</b>','starNode starCenter')}${nodes}</div>${mesh?'<div class="meshLegend">인물 간 추가 연결</div>':''}</div><div class="starInfo" aria-live="polite"></div></div>`
+ <a href="#person/${v}" class="starNode starCenter" style="${portraitStyle(v)}" title="${esc(nationName(affiliation(v)))}">${face(v)}<b>${esc(names[v])}</b></a>${nodes}</div>${mesh?'<div class="meshLegend">인물 간 추가 연결</div>':''}</div><div class="starInfo" aria-live="polite"></div></div>`
 }
 function peerInfo(v,{j,label,k,n,proofs}){
  const s=S[k], [speaker,text]=s?.lines[n]||['','']
