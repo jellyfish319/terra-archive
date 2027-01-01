@@ -82,7 +82,7 @@ function terraTime(id){
  return `<div class="switches timeTabs">${link('time/'+timeGroup,'서사별')}${link('time/world','세계관 사건','on')}${link('time/release','한국 서버 공개순')}</div>
  <div class="refine"><select id="dateGroup" aria-label="서사" onchange="filterDates()"><option value="">모든 서사</option>
  ${Object.entries(linesOfStory).map(([k,[,t]])=>`<option value="${k}">${t}</option>`).join('')}
- <optgroup label="스토리">${E.filter(e=>e.kind!=='record').map(e=>`<option ${id===e.i?'selected':''} value="@${e.i}">${eTitle(e.i)}</option>`).join('')}</optgroup></select>
+ <optgroup label="스토리">${E.filter(e=>e.kind!=='record').sort(byRelease).map(e=>`<option ${id===e.i?'selected':''} value="@${e.i}">${eTitle(e.i)}</option>`).join('')}</optgroup></select>
  <select id="branch" aria-label="시간 구분" onchange="filterDates()"><option value="">전체 시점</option>${opts(dated.map(r=>r.branch))}</select>
  <select id="certainty" aria-label="시점 근거" onchange="filterDates()"><option value="">모든 근거</option>${opts(dated.map(r=>r.certainty))}</select>
  <input type="search" id="dateQ" placeholder="사건, 연도, 스토리 검색" aria-label="사건 검색" oninput="filterDates()"></div>
@@ -149,7 +149,7 @@ function gallery(id){
  window.showAlbums=(p=0)=>{
   albumType=$('#albumSelect').value;albumPage=p;albumQ=$('#albumQ').value
   const q=albumQ.toLowerCase().trim()
-  const items=E.filter(e=>hasArt(e.i)&&(!albumType||albumType===e.kind)&&(e.title+' '+(names[e.owner]||'')+' '+list(e.i).map(s=>s.code+' '+s.title).join(' ')).toLowerCase().includes(q)).sort((x,y)=>Number(x.kind==='record')-Number(y.kind==='record')||x.i-y.i)
+  const items=E.filter(e=>hasArt(e.i)&&(!albumType||albumType===e.kind)&&(e.title+' '+(names[e.owner]||'')+' '+list(e.i).map(s=>s.code+' '+s.title).join(' ')).toLowerCase().includes(q)).sort((x,y)=>Number(x.kind==='record')-Number(y.kind==='record')||byRelease(x,y))
   $('#albumGrid').innerHTML=head(items.length+' ALBUMS','스토리별 앨범')+'<div class="albums">'+items.slice(12*p,12*p+12).map(e=>{
    const [cg,bg]=album(e.i),cover=cg[0]?.[0]||bg.find(([k])=>!k.includes('black'))?.[0]||covers[e.i]||album(e.i)[2][0]?.[0]||bg[0]?.[0]
    return link('gallery/'+e.i,pic(cover,'lazy')+'<span class="frameCount" aria-label="이미지 '+(cg.length+bg.length+album(e.i)[2].length)+'장">'+icon('images')+(cg.length+bg.length+album(e.i)[2].length)+'</span><b>'+eTitle(e.i)+'</b><small>'+esc(names[e.owner]||labels[e.kind])+'</small>')

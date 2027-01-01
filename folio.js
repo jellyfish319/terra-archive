@@ -21,59 +21,22 @@ function openIndex(){
  openBox('<h2>전체 메뉴</h2><div class="mobileMenu">'+navLinks()+link('cinema',icon('play')+'스토리 영상')+link('library/later',icon('notebook-pen')+'읽을 목록')+link('find',icon('search')+'검색')+(resume?link('read/'+resume.num,icon('play')+'이어 읽기 · '+esc(resume.code)):'')+'</div>')
  dlg.querySelector('.mobileMenu').addEventListener('click',e=>{if(e.target.closest('a'))dlg.close()})
 }
-// Line, highlighted operator, episode, paper colour
-const features22=[
- ['near',1,0,'#f0e8dd'],['sea',41,8,'#dfe8f2'],['si',93,44,'#e6e5ea'],
- ['su',170,39,'#d9ecee'],['main',16,91,'#eee3e5']
-]
-let featuredIndex=0
-function featureCopy(idx){
- const [lineId,actor,k]=features22[idx], [code,title,region]=linesOfStory[lineId]
- const target=list(k).find(s=>s.id===st.last&&!st.done[s.id])||list(k).find(s=>!st.done[s.id])||list(k)[0]
- return `<img class="featureArt" src="${art(actor,2)}.webp" alt="${esc(names[actor])}" fetchpriority="high">
- <div class="featureText">${link('library/'+lineId,esc(region)+'　/　'+esc(title),'storyRegion')}
- <h1>${link('event/'+k,E[k].kind==='main'?esc(titles[k]):eTitle(k))}</h1>
- ${link('person/'+actor,esc(names[actor])+icon('chevron-right'),'personLink')}
- <div class="meta22">${labels[E[k].kind]}${E[k].kind==='main'?'　·　EP. '+esc(E[k].key.slice(5)):''}　·　${list(k).length}편</div>
- <div class="entryActions">${link('read/'+target.num,icon('play')+(st.done[target.id]?'다시 읽기':target.id in st.pos?'이어 읽기':'읽기 시작'),'start22')}${link('event/'+k,'목차 보기')}</div></div>`
-}
-function moveFeature(event){
- const step={ArrowLeft:-1,ArrowRight:1}[event.key]
- if(!step)return
- event.preventDefault()
- const buttons=[...event.currentTarget.querySelectorAll('button')]
- const index=(buttons.indexOf(event.target)+step+buttons.length)%buttons.length
- featurePick(index)
- buttons[index].focus({preventScroll:true})
-}
-function featurePick(idx){
- if(idx===featuredIndex)return
- featuredIndex=idx
- const el=$('.spotlight')
- el.style.setProperty('--tint',features22[idx][3])
- el.querySelector('.spotContent').innerHTML=featureCopy(idx)
- el.querySelectorAll('.featureThumbs button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===idx)))
-}
 function directoryCard(i){
  const person=DB.cast[i],camp=dossier[DB.people[i]]?.[0]
  const sub=camp&&camps[camp]||group(i)
  return link('person/'+i,`<div class="portraitCrop">${person.npc?face(i):'<span class="actorArt" style="background-image:url('+art(i)+'.webp)"></span>'}</div><div><b>${esc(names[i])}</b><small>${esc(sub)}</small></div>`,'portraitTile')
 }
 function frontPage(){
- const i=featuredIndex
  const resume=byId.get(st.last)
- const panels=[8,2,44,49,39,48,10,40,52]
+ const panels=chronology.filter(e=>['event','mini','main'].includes(e.kind)).reverse().slice(0,4)
  const castIds=[16,4,41,6,167,45,181,170,1,43,93,0]
  const scroll=(id,dir)=>btn("scrollShelf('"+id+"',"+dir+")",icon(dir>0?'chevron-right':'arrow-left'),'',dir>0?'다음 항목':'이전 항목')
  const title=(text,path,id)=>`<div class="shelfTitle"><h2>${text}</h2><i></i>${link(path,'전체 보기')}${id?scroll(id,-1)+scroll(id,1):''}</div>`
  return `<div class="front">
- <section class="spotlight" style="--tint:${features22[i][3]}" aria-label="추천 스토리">
- <div class="spotContent" aria-live="polite" aria-atomic="true">${featureCopy(i)}</div>
- <div class="featureThumbs" onkeydown="moveFeature(event)" role="group" aria-label="추천 스토리 선택">${features22.map(([,v,k],j)=>`<button aria-pressed="${j===i}" onclick="featurePick(${j})" aria-label="${eTitle(k)}">${face(v)}<span>${esc(names[v].split(' ')[0])}</span></button>`).join('')}</div></section>
  ${resume?link('read/'+resume.num,icon('play')+'이어 읽기　'+esc(resume.code)+' · '+esc(resume.title),'resumeMobile'):''}
- <section class="spotRow" aria-label="사이드 스토리">
- <div id="events22" class="scroll22" data-scroll-region>${panels.map(k=>link('event/'+k,pic(covers[k],'lazy')+'<b>'+eTitle(k)+'</b><small>'+list(k).length+'편</small>')).join('')}</div>
- <div class="spotPager">${scroll('events22',-1)}${scroll('events22',1)}</div></section>
+ ${title('최근 공개 스토리','library/all')}
+ <section class="releases" aria-label="최근 공개 스토리">${panels.map(e=>link('event/'+e.i,
+ '<div>'+pic(thumb(e.i)||covers[e.i])+'</div><small>'+dateOf(e.i)+'　·　'+labels[e.kind]+'</small><b>'+eTitle(e.i)+'</b>')).join('')}</section>
  ${title('오퍼레이터','person','ops22')}<div id="ops22" class="scroll22" data-scroll-region>${castIds.map(directoryCard).join('')}</div>
  ${title('서사별 스토리','library/all')}<div class="lineIndex">${Object.entries(linesOfStory).map(([k,[c,t,r]])=>link('library/'+k,pic('storyline_'+c)+'<div><small>'+esc(r)+'</small><b>'+esc(t)+'</b></div>'+icon('chevron-right'))).join('')}</div></div>`
 }

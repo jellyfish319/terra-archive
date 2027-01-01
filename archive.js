@@ -63,23 +63,28 @@ function peerTable(rows){
   `<button class="peerItem" aria-pressed="false" onclick="inspectPeer(${i})">${typeof j==="string"?'<span class="face guestFace">'+esc(j.slice(0,1))+'</span>':face(j)}<b>${esc(names[j]??j)}</b><span>${esc(label)}</span><small>${proofs?proofs.length+'건':''}</small></button>`
  ).join('')+'</div><div class="starInfo" aria-live="polite"></div></div>'
 }
-function orbit(v,rows){
+function orbit(v,rows,kind){
  if(!rows.length)return '<p>일치하는 인물이 없습니다.</p>'
  const coords=nodeLayouts[rows.length]
  const edges=coords.map(([x,y],i)=>`<path pathLength="1" style="--order:${i}" d="M50 50 L${x} ${y}"/>`).join('')
+ const mesh=rows.flatMap(({j},i)=>rows.map((r,h)=>{
+  if(h<=i||!kind||typeof j!=='number'||typeof r.j!=='number')return ''
+  const proof=proofsByPerson.get(j)?.find(p=>p.j===r.j&&p.kind===kind)
+  return proof?`<line data-from="${i}" data-to="${h}"><title>${esc(names[j]+' · '+names[r.j]+' / '+proof.label)}</title></line>`:''
+ })).join('')
  const nodes=rows.map(({j,label},i)=>{
   const [x,y]=coords[i]
   return `<button class="starNode" ${y===50?"data-mid":""} style="--order:${i};--x:${x}%;top:${y}%" aria-pressed="false" onclick="inspectPeer(${i})">${typeof j==="string"?'<span class="face guestFace">'+esc(j.slice(0,1))+'</span>':face(j)}<b>${esc(names[j]??j)}</b><em>${esc(label)}</em></button>`
  }).join('')
  return `<div class="starMap"><div class="starField"><div class="starWheel" data-count="${rows.length}">
- <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><circle cx="50" cy="50" r="37" stroke-dasharray=".4 1"/><circle cx="50" cy="50" r="24"/>${edges}</svg>
- ${link('person/'+v,face(v)+'<b>'+esc(names[v])+'</b>','starNode starCenter')}${nodes}</div></div><div class="starInfo" aria-live="polite"></div></div>`
+ <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${mesh}${edges}</svg>
+ ${link('person/'+v,face(v)+'<b>'+esc(names[v])+'</b>','starNode starCenter')}${nodes}</div>${mesh?'<div class="meshLegend">인물 간 추가 연결</div>':''}</div><div class="starInfo" aria-live="polite"></div></div>`
 }
 function peerInfo(v,{j,label,k,n,proofs}){
  const s=S[k], [speaker,text]=s?.lines[n]||['','']
  if(proofs?.[0]?.document||typeof j==='string'){
   const guest=typeof j==='string'
-  const name=guest?esc(j):link('person/'+j,esc(names[j])+' ↗')+link('rel/'+j,icon('network')+' 중심 변경','shiftCenter')
+  const name=guest?esc(j):link('person/'+j,esc(names[j])+' ↗')+nextNetwork(v,j)
   const jump=s?link('read/'+k+'/'+n,'<span>'+esc(s.code)+'　'+esc(s.title)+'</span><strong>장면 보기 ↗</strong>','sceneProof'):proofJump(proofs[0])
   const artPanel=guest?'':'<div class="starArt" style="--person:url('+art(j)+'.webp)"></div>'
   return `${artPanel}<div class="starBio"><small>${esc(names[v])}　 /　 ${esc(label)}</small>
@@ -89,18 +94,18 @@ function peerInfo(v,{j,label,k,n,proofs}){
   const r=proofs[0]
   return `<div class="starArt" style="--person:url(${art(j)}.webp)"></div><div class="starBio">
    <small>${esc(names[v])}　/　공통 소속</small>
-   <div class="starName">${link('person/'+j,esc(names[j])+' ↗')}${link('rel/'+j,icon('network')+' 중심 변경','shiftCenter')}</div>
+   <div class="starName">${link('person/'+j,esc(names[j])+' ↗')}${nextNetwork(v,j)}</div>
    ${r.book?'<p>'+esc(r.note)+'</p>'+link('person/'+DB.people.indexOf(r.book)+'/1/'+(DB.books[r.book].findIndex(x=>x[0]===r.section)+1),'프로필 ↗','back'):''}
    ${link('world/'+r.group,'<span>'+esc(r.label)+'</span><strong>진영 보기 ↗</strong>','sceneProof')}</div>`
  }
  const short=text.length>108?text.slice(0,106)+'…':text
  return `<div class="starArt" style="--person:url(${art(j)}.webp)"></div><div class="starBio">
  <small>${esc(names[v])}　 /　 ${esc(label)}</small>
- <div class="starName">${link('person/'+j,esc(names[j])+' ↗')}${link('rel/'+j,icon('network')+' 중심 변경','shiftCenter')}</div>
+ <div class="starName">${link('person/'+j,esc(names[j])+' ↗')}${nextNetwork(v,j)}</div>
  ${proofs?proofCard(proofs):`<div class="starQuote"><small>${esc(speaker||titles[s.e])}</small><p>${esc(short)}</p></div>`}
  ${link('read/'+k+'/'+n,'<span>'+esc(s.code)+'　'+esc(s.title)+'</span><strong>장면 보기 ↗</strong>','sceneProof')}</div>`
 }
-function graphPage(v){return '<div class="graphBar">'+head('RELATIONSHIPS','인물 관계도')+selectPerson(v,'rel')+'</div>'+relations(v)}
+function graphPage(v){return networkTitle(v)+relations(v)}
 function nearTimeline(){
  const phases=[['회상','기사의 길',23],['예선','가문의 휘장과 마리아의 출전',1],['팀전','기사 두 명과 맞선 마리아',16],['귀환','경기장에 돌아온 빛의 기사',17],['대회 전후 · 회상 포함','피누스 실베스트리스의 시선',19],['본선','토너먼트 개막을 앞둔 영지',26],['대결','빛의 기사와 양초의 기사',34],['결승','빛의 기사와 피의 기사',48],['대회 직후','새로운 여정을 준비하는 가족',49],['영지 밖','길을 떠난 무에나',53],['즈보넥','국경 도시에서 이어지는 사건',55],['후일담','두 곳에서의 작별',59]]
  return head('KAZIMIERZ　 /　 CHRONOLOGY','사건 연표')+'<p>제24회 기사 대회를 기준으로 주요 사건을 배치했습니다. 회상과 동시기 이야기는 본편과 구분했습니다.</p><div class="chronicle">'+phases.map(([tag,t,k],i)=>{

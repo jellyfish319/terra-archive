@@ -156,6 +156,8 @@ function relations(i){
   map().querySelectorAll('.starWheel svg path').forEach((el,n)=>el.classList.toggle('lit',index===n))
   const panel=map().querySelector('.starInfo')
   panel.innerHTML=peerInfo(v,row)+(shared?peerRows([row.group]):'')
+  const follow=panel.querySelector('.shiftCenter')
+  if(follow)panel.prepend(follow)
   const item=map().querySelector('.peerItem[aria-pressed=true]')
   if(item){
    const box=item.parentElement
@@ -164,13 +166,25 @@ function relations(i){
   }
   memo()
  }
- window.inspectPeer=sync
+ let tapped
+ window.inspectPeer=index=>{
+  const peer=rows[index]?.j
+  if(peer===tapped&&peer===picked&&typeof peer==='number'&&map().querySelector('.starNode[aria-pressed=true],.peerItem[aria-pressed=true]')){
+   map().querySelector('.shiftCenter').click();return
+  }
+  tapped=peer;sync(index)
+  const info=map().querySelector('.starInfo')
+  const box=info.getBoundingClientRect()
+  if(box.width>map().clientWidth*.85&&box.top>innerHeight-205)
+   window.scrollBy({top:box.top-innerHeight+205,behavior:TerminalUI.enabled()?'smooth':'instant'})
+ }
  window.setPeerMode=value=>{
   if(table===value)return
   table=value
   peerPage()
  }
  window.peerPage=n=>{
+  tapped=undefined
   const event=$('#peerEvent').value,q=$('#peerQ').value.trim().toLowerCase()
   pairs=shared?peerData(ss,v,event,q).map(group=>{
     const [j,stories]=group
@@ -187,7 +201,7 @@ function relations(i){
   const view=map()
   graphObserver?.disconnect()
   view.classList.toggle('searching',!!q)
-  view.innerHTML=!rows.length?`<div class="noMatch">일치하는 인물이 없습니다.${btn('resetPeers()','필터 초기화','ghost')}</div>`:table?peerTable(rows):orbit(v,rows)
+  view.innerHTML=!rows.length?`<div class="noMatch">일치하는 인물이 없습니다.${btn('resetPeers()','필터 초기화','ghost')}</div>`:table?peerTable(rows):orbit(v,rows,shared||event?null:Object.keys(proofKinds)[active])
   $('#mapPages').innerHTML=table||max<2?'':`<button aria-label="이전 인물" onclick="peerPage(${page-1})" ${page===0?'disabled':''}>${icon('arrow-left')}</button><span>${page+1} / ${max}</span><button aria-label="다음 인물" onclick="peerPage(${page+1})" ${page===max-1?'disabled':''}>${icon('arrow-right')}</button>`
   $('#peerCount').textContent=pairs.length+'명'
   document.querySelectorAll('.networkModes button').forEach((el,i)=>el.setAttribute('aria-pressed',String(i===Number(table))))
@@ -237,7 +251,7 @@ function relations(i){
    el.setAttribute('aria-pressed',String(current))
   })
   const items=shared?ss.map(s=>s.e):primary.flatMap(row=>row.proofs.map(proof=>S[proof.k]?.e??'file'))
-  const unique=[...new Set(items)]
+  const unique=[...new Set(items)].sort((x,y)=>x==='file'?1:y==='file'?-1:byRelease(E[x],E[y]))
   $('#peerEvent').hidden=!shared&&(unique.length<2||Object.keys(proofKinds)[mode]==='team')
   $('#peerEvent').innerHTML='<option value="">전체 근거</option>'+unique.map(k=>k==='file'?'<option value="file">파일 · 대사</option>':`<option value="${k}">${eTitle(k)}</option>`).join('')
   if(restore&&state.event&&unique.map(String).includes(state.event))$('#peerEvent').value=state.event
@@ -337,7 +351,10 @@ function alignNetwork(map){
    const r=face.getBoundingClientRect()
    return [100*(r.left+r.width/2-box.left)/box.width,100*(r.top+r.height/2-box.top)/box.height]
   })
-  svg.querySelectorAll('circle').forEach(el=>{el.setAttribute('cx',x);el.setAttribute('cy',y)})
+  svg.querySelectorAll('line').forEach(el=>{
+   const [a,b]=points[el.dataset.from], [c,d]=points[el.dataset.to]
+   for(const [k,m] of Object.entries({x1:a,y1:b,x2:c,y2:d}))el.setAttribute(k,m)
+  })
   svg.querySelectorAll('path').forEach((el,i)=>el.setAttribute('d',`M${x} ${y} L${points[i].join(' ')}`))
  }
  graphObserver=new ResizeObserver(update)

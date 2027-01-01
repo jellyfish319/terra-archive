@@ -1,0 +1,147 @@
+/* New releases */
+.front>.shelfTitle:first-child{margin-top:4px}
+.front .releases{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.front .releases a{min-width:0;display:flex;flex-direction:column;align-items:stretch;gap:3px;justify-content:flex-start;padding:0;border-radius:14px;background:var(--surface);overflow:hidden}
+.front .releases a:hover{color:var(--accent);background:var(--accent-bg)}
+.front .releases a>div{height:clamp(155px,17cqw,260px);background:#202633;display:grid;place-items:center}
+.front .releases img{width:100%;height:100%;min-height:0;object-fit:contain;transition:transform .24s}
+.front .releases a:hover img{transform:translateY(-3px)}
+.front .releases small{margin:10px 14px 0;font-size:.875rem;color:var(--secondary);line-height:1.5}
+.front .releases b{margin:0 14px 16px;font-size:1.18rem;letter-spacing:-.03em;word-break:keep-all}
+@container front (max-width:850px){
+ .front .releases{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ .front .releases a>div{height:36cqw}
+ .front .releases small,.front .releases b{margin-inline:10px}
+ .front .releases b{font-size:1rem}
+}
+@container front (max-width:400px){
+ .front .releases small{white-space:pre-line;word-break:keep-all}
+}
+@container front (max-width:16rem){
+ .front .releases{grid-template-columns:1fr}
+ .front .releases a>div{height:60cqw}
+}
+/* Linked portraits */
+.netTitle,.lens,.lens a,.graphBack,.graphTools,.graphTools label,.mapCaption,.mapControls,#inspect23>div,#graphIndex>div{display:flex;align-items:center;gap:10px}
+body main .netTitle{gap:16px;flex-wrap:wrap;margin:0 0 20px}
+body main .netTitle h1{font-size:clamp(1.55rem,2.15vw,2.2rem);font-weight:760;letter-spacing:-.055em;margin:0}
+body main .netTitle .selector{margin:0 0 0 auto;width:auto;min-width:0;padding:0;max-width:100%}
+.netTitle .selector a{display:none}
+body .netTitle .choose{min-width:0;max-width:100%;white-space:normal}
+.lens{background:var(--surface);border-radius:14px;padding:4px;gap:2px;flex-wrap:wrap}
+body .wrap .lens a{color:var(--secondary);font-weight:600;justify-content:center;min-height:48px;padding:8px 16px;gap:7px;font-size:.95rem;border-radius:11px}
+body .lens a.active{background:var(--cta);color:var(--cta-text)}
+.lens svg,.graphBack svg,.atlas svg,body #networkMap .shiftCenter svg{width:19px;height:19px;stroke-width:1.7;flex:none}
+body button.graphBack{background:none;color:var(--accent);padding:0 8px;min-height:48px;margin:-10px 0 8px}
+body #networkMap .starField:before{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='70' height='120'%3E%3Cpath d='M0 0L70 120M70 0L0 120M0 60H70M0 0H70M0 120H70' fill='none' stroke='%238294b5' opacity='.12' stroke-width='.8'/%3E%3C/svg%3E") center}
+#networkMap .starWheel line{stroke:var(--wire);stroke-width:1.45;stroke-dasharray:5 5;vector-effect:non-scaling-stroke}
+.meshLegend{position:absolute;left:16px;bottom:12px;display:flex;align-items:center;gap:7px;color:var(--secondary);font-size:.875rem}
+.meshLegend:before{content:"";width:24px;border-top:2px dashed var(--wire)}
+body #networkMap .starWheel .starNode .face{position:relative;outline:none;box-shadow:none;border-radius:0;clip-path:polygon(50% 0,94% 24%,94% 76%,50% 100%,6% 76%,6% 24%);background-color:var(--edge)}
+body #networkMap .starWheel .starNode:before{content:"";position:absolute;inset:-3px auto auto 50%;transform:translateX(-50%);width:calc(var(--d) + 6px);height:calc(var(--d) + 6px);clip-path:polygon(50% 0,94% 24%,94% 76%,50% 100%,6% 76%,6% 24%);background:var(--wire)}
+body #networkMap .starWheel .starNode:is(:hover,:focus-visible,[aria-pressed=true],.starCenter):before{background:var(--accent);transform:translateX(-50%) scale(1.08)}
+body #networkMap .starWheel .starNode.starCenter:before{background:var(--cta)}
+body #networkMap .starWheel .guestFace{background:var(--wash);color:var(--accent)}
+body #networkMap .starWheel .starNode b{border-radius:6px;line-height:1.35;padding:2px 7px}
+body #networkMap .starWheel .starNode:focus-visible b{outline:3px solid var(--accent)}
+body #networkMap .starWheel .starNode[aria-pressed=true] b{background:var(--cta);color:var(--cta-text)}
+body #networkMap .starWheel .starNode em{margin-top:1px}
+body #networkMap .starInfo .shiftCenter{display:flex;gap:12px;padding:12px 16px;min-height:54px;width:100%;font-size:1rem;font-weight:650;color:var(--cta-text);background:var(--cta);grid-column:1/-1;justify-content:flex-start;word-break:keep-all;border-radius:0}
+body #networkMap .starInfo .shiftCenter svg:last-child{margin-left:auto}
+body #networkMap .starInfo .shiftCenter:hover{background:var(--accent);color:var(--base)}
+body #networkMap .starInfo{overflow:hidden;align-content:start}
+@container network (max-width:635px){
+ .meshLegend{font-size:.8rem;bottom:6px;left:10px}
+ body #networkMap .starWheel[data-count="6"]{height:max(536px,33rem)}
+}
+@container network (max-width:16rem){
+ body #networkMap .starWheel .starNode:before,.meshLegend{display:none}
+ body #networkMap .starWheel[data-count="6"]{height:auto}
+}
+/* Global network */
+.atlas{container:atlas / inline-size;--npcDot:#8a799e;--opDot:#416c9d;--tagInk:white}
+html[data-skin=night] .atlas{--npcDot:#c3a5da;--opDot:#81acdc;--tagInk:#111827}
+.graphTools{margin-bottom:16px;flex-wrap:wrap}
+.graphTools label:first-child{padding-inline:14px;min-width:0;flex:1 1 230px;border-radius:12px;background:var(--surface);border:1px solid var(--edge)}
+.graphTools #atlasQ{width:100%;padding:4px 0;background:none;border:0;min-height:48px}
+.graphTools label:first-child:focus-within{outline:2px solid var(--accent)}
+.graphTools select{min-height:48px;border:1px solid var(--edge);padding:0 14px;min-width:0;background:var(--surface);border-radius:12px}
+.graphTools label:last-child{font-size:.94rem;cursor:pointer;min-height:48px;padding-inline:8px}
+.atlasSplit{display:grid;grid-template-columns:minmax(0,1fr) minmax(285px,26%);gap:16px}
+.mapStage,.atlasInfo{border-radius:18px;background:var(--graph);height:clamp(530px,calc(100dvh - 265px),900px);min-width:0;position:relative}
+.mapStage{display:flex;flex-direction:column}
+.mapCaption{padding:14px 18px;gap:15px;flex-wrap:wrap;color:var(--secondary);font-size:.875rem}
+.mapCaption b{margin-right:auto;color:var(--ink);font-size:1rem}
+.mapCaption span:before{content:"";display:inline-block;width:10px;height:10px;background:var(--opDot);margin-right:6px;border-radius:50%}
+.mapCaption span:last-child:before{background:var(--npcDot)}
+#graphCanvas{cursor:grab;display:block;width:100%;flex:1;min-height:0;touch-action:none;outline-offset:-4px}
+#graphCanvas:active{cursor:grabbing}
+.mapControls{gap:4px;position:absolute;right:10px;bottom:10px}
+body .wrap .mapControls button{padding:0;min-width:48px;height:48px;background:var(--base);border:1px solid var(--edge);color:var(--ink);border-radius:12px;font-size:1.45rem}
+body .mapControls button:hover,body #graphIndex button:hover,body #graphIndex button[aria-pressed=true]{background:var(--accent-bg);color:var(--accent)}
+#mapStatus{position:absolute;top:48%;text-align:center;width:100%;pointer-events:none;color:var(--secondary)}
+.atlasInfo{display:flex;flex-direction:column;background:var(--surface);overflow:hidden}
+#inspect23{padding:16px;border-bottom:1px solid var(--edge)}
+#inspect23 .face{width:60px;height:60px;border-radius:15px;flex:none}
+#inspect23 b{font-size:1.35rem;line-height:1.3}
+.atlasInfo small{color:var(--secondary);font-size:.875rem;display:block}
+body #inspect23 a{width:100%;padding:10px 12px;margin-top:12px;background:var(--cta);color:var(--cta-text);display:flex;justify-content:space-between;min-height:48px;border-radius:10px}
+#graphIndex{padding:0 12px 16px;overflow:auto;overscroll-behavior:contain;flex:1}
+#graphIndex h3{font-size:.94rem;padding:14px 6px;color:var(--secondary);margin:0}
+#graphIndex>div{border-top:1px solid var(--edge);gap:4px}
+body #graphIndex button{flex:1;min-width:0;padding:10px 8px;display:block;text-align:left;min-height:50px;background:none;white-space:normal;word-break:break-word;font-size:1rem}
+#graphIndex .toLocal{font-size:.875rem;min-height:48px;gap:2px;color:var(--accent);flex:none}
+#more23{width:100%;color:var(--accent)}
+@container atlas (max-width:840px){
+ .atlasSplit{grid-template-columns:minmax(0,1fr)}
+ .mapStage{height:clamp(380px,60dvh,630px)}
+ .atlasInfo{height:auto}
+ #graphIndex{flex:auto;max-height:320px}
+ #inspect23{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+ body #inspect23 a{width:auto;gap:6px;margin:0}
+}
+@container atlas (max-width:560px){
+ .graphTools{gap:6px}.graphTools label:first-child{flex-basis:100%}
+ .graphTools label:last-child{padding:0;font-size:.875rem;gap:5px}
+ .graphTools select{font-size:.9rem;padding:0 6px}
+ .mapCaption{gap:5px 14px}.mapCaption b{width:100%}
+ .mapStage{height:clamp(350px,51dvh,550px)}
+ #inspect23 .face{width:42px;height:42px}
+ #inspect23 b{font-size:1.08rem}
+}
+@media(max-width:700px){
+ body main .netTitle{gap:12px 6px}
+ .netTitle .lens{order:3;width:100%}
+ body main .netTitle .selector{max-width:55%}
+ body .wrap .lens a{flex:1 1 auto;padding:6px 8px}
+}
+@media(prefers-reduced-motion:no-preference){
+ html:not(.quiet) .releases a{animation:fFocus .35s var(--settle) backwards}
+ html:not(.quiet) .releases a:nth-child(2){animation-delay:45ms}
+ html:not(.quiet) .releases a:nth-child(3){animation-delay:90ms}
+ html:not(.quiet) .releases a:nth-child(4){animation-delay:135ms}
+}
+body main .graphTools label{padding-block:0}
+body main .graphTools #atlasQ{margin:0}
+body main .graphTools #edges23{width:auto}
+body main .atlasSplit .atlasInfo{margin:0;padding:0;position:static}
+#graphIndex .toLocal{padding:4px}
+body main .atlasSplit #graphCanvas{margin:0}
+@container front (max-width:470px){
+ .front .releases small{font-size:.84rem}
+}
+@container atlas (max-width:340px){
+ body main .graphTools label:last-child{font-size:.81rem}
+}
+
+body .library .hubTop .hubLabel{margin-right:auto;font-size:1.25rem;letter-spacing:-.04em;font-weight:700}
+body .library #listings .heading h1{font-size:clamp(1.55rem,2.15vw,2.2rem)}
+@media(max-width:1119px){.hubLabel{display:none}}
+@container atlas (max-width:840px){
+ .atlasSplit.finding .atlasInfo{order:-1}
+ .atlasSplit.finding #inspect23{display:none}
+ .atlasSplit.finding #graphIndex{max-height:min(42dvh,330px)}
+}
+@container network (max-width:635px){
+ body #networkMap .starInfo{scroll-margin-block-end:104px}
+}

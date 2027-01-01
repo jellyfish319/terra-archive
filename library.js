@@ -57,7 +57,11 @@ if(st.version<3){
 }
 save()
 const routes={},linesOfStory={},eventIndex=new Map(E.map(e=>[e.key,e.i]))
-let libraryGroup='sea'
+let libraryGroup='all'
+function byRelease(a,b){
+ const delta=(b.date||0)-(a.date||0)
+ return delta || (a.date?a.i-b.i:a.title.localeCompare(b.title,'ko'))
+}
 
 function paginate(page,total,f){return total>1?`<div class="pager">${page?btn(f+'('+(page-1)+')','← 이전'):''}<b>${page+1} / ${total}</b>${page+1<total?btn(f+'('+(page+1)+')','다음 →'):''}</div>`:''}
 function eTitle(i){return (E[i].kind==='main'?'EP. '+E[i].key.slice(5)+'　':'')+esc(titles[i])}
@@ -125,14 +129,14 @@ function progressBoard(){
  }).join('')
 }
 function libraryTabs(){
- return `<div class="filters">${Object.keys(labels).filter(g=>!linesOfStory[g]).map(g=>`<button data-line="${g}" onclick="switchGroup('${g}')">${labels[g]}</button>`).join('')}${link('cinema',icon('play')+'영상','filmLink')}</div><div class="filterBar"><input type="search" id="libq" aria-label="전체 이야기 검색" placeholder="이벤트, 스테이지, 에피소드 검색" oninput="showLibrary(0)"><select id="sort" aria-label="정렬" onchange="showLibrary(0)"><option>추천 순서</option><option>최신 공개순</option><option>이름순</option><option>짧은 순</option></select><label><input id="unread" type="checkbox" onchange="showLibrary(0)"> 미독만</label></div><div id="listings"></div>`
+ return `<div class="filters">${Object.keys(labels).filter(g=>!linesOfStory[g]).map(g=>`<button data-line="${g}" onclick="switchGroup('${g}')">${labels[g]}</button>`).join('')}${link('cinema',icon('play')+'영상','filmLink')}</div><div class="filterBar"><input type="search" id="libq" aria-label="전체 이야기 검색" placeholder="이벤트, 스테이지, 에피소드 검색" oninput="showLibrary(0)"><select id="sort" aria-label="정렬" onchange="showLibrary(0)"><option>최신 공개순</option><option>오래된 순</option><option>이름순</option><option>짧은 순</option><option>서사 순서</option></select><label><input id="unread" type="checkbox" onchange="showLibrary(0)"> 미독만</label></div><div id="listings"></div>`
 }
 function switchGroup(g){
  if(route==='library'&&location.hash!=='#library/'+g)history.replaceState(null,'','#library/'+g)
  const root=$('.library'),same=root.dataset.line===g
  if(!wideShelf.matches&&$('.lineDrawer'))$('.lineDrawer').open=false
  libraryGroup=g
- if(!same){$('#libq').value='';$('#sort').selectedIndex=0;$('#unread').checked=false}
+ if(!same){$('#libq').value='';$('#sort').options[4].hidden=!routes[g];$('#sort').selectedIndex=0;$('#unread').checked=false}
  for(const b of root.querySelectorAll('button[data-line]')){
   const active=b.dataset.line===g
   b.classList.toggle('on',active)
@@ -214,13 +218,14 @@ function showLibrary(page=0){
  let items=E.filter(e=>(q?([e.title,codes[e.i],e.key,...list(e.i).map(s=>s.title+' '+s.code)].join(' ').toLowerCase().includes(q)):g==='all'||e.group===g||g===e.kind||g==='later'&&st.later.includes(e.key))&&(!$('#unread').checked||count(e.i)<list(e.i).length))
  if(!q&&routes[g])items.sort((x,y)=>(routes[g].indexOf(x.i)+1||999)-(routes[g].indexOf(y.i)+1||999))
  let sort=$('#sort').selectedIndex
- if(sort)items.sort((a,b)=>sort===1?b.date-a.date:sort===2?a.title.localeCompare(b.title,'ko'):list(a.i).length-list(b.i).length)
+ if(sort===0||sort===4&&q)items.sort(byRelease)
+ else if(sort!==4)items.sort((a,b)=>sort===1?((a.date>0?a.date:Infinity)-(b.date>0?b.date:Infinity)||a.i-b.i):sort===2?a.title.localeCompare(b.title,'ko'):list(a.i).length-list(b.i).length)
  let path=!q&&routes[g],records=items.filter(e=>e.kind==='record')
  if(path)items=items.filter(e=>e.kind!=='record')
  let pageSize=path?Math.max(12,path.length):12,view=items.slice(page*pageSize,page*pageSize+pageSize)
- const card=e=>!thumb(e.i)&&e.kind!=='record'?plainArchive(e):e.kind==='record'?link('event/'+e.i,(e.owner!=null?face(e.owner):icon('book-open'))+'<div><small>'+esc(names[e.owner]||'개인 레코드')+'</small><h3>'+esc(e.title)+'</h3></div>','recCard'):eventCard(e.i,path&&!sort?path.indexOf(e.i):null)
+ const card=e=>!thumb(e.i)&&e.kind!=='record'?plainArchive(e):e.kind==='record'?link('event/'+e.i,(e.owner!=null?face(e.owner):icon('book-open'))+'<div><small>'+esc(names[e.owner]||'개인 레코드')+'</small><h3>'+esc(e.title)+'</h3></div>','recCard'):eventCard(e.i,path&&sort===4?path.indexOf(e.i):null)
  const related=path?branchLinks(null,new Set(view.map(e=>e.i))):''
- const listTitle=head(items.length+' STORIES',q?'전체 검색 결과':path?(sort?$('#sort').selectedOptions[0].textContent:'추천 순서'):labels[g])
+ const listTitle=head(items.length+' STORIES',q?'전체 검색 결과':path?$('#sort').selectedOptions[0].textContent:labels[g])
  $('#listings').innerHTML=(path?listTitle:listTitle.replaceAll('h2>','h1>'))+related+(view.length?'<div class="tiles">'+view.map(card).join('')+'</div>':g==='later'?'이벤트 상세에서 읽을 목록에 추가하세요.':'조건에 맞는 기록이 없습니다.')+paginate(page,Math.ceil(items.length/pageSize),'libFlip')+(path&&records.length?head('RECORDS','관련 개인 기록')+'<div class="tiles">'+records.map(card).join('')+'</div>':'')
 }
 function libFlip(n){showLibrary(n);$('.filters').scrollIntoView()}
@@ -228,7 +233,7 @@ const wideShelf=matchMedia('(min-width:1120px)')
 wideShelf.addEventListener('change',()=>{const rail=$('.lineDrawer');if(rail)rail.open=wideShelf.matches})
 function home(){
  let s=S.find(x=>x.id===st.last)
- return `<div class="library"><div class="wrap"><details class="lineDrawer" ${wideShelf.matches?"open":""} ontoggle="if(this.open)centerLine()"><summary>${icon('book-open')} 서사 목록 ${icon('chevron-down')}</summary>${lineMenu()}</details><div class="hubTop"><h2>서사 수록</h2><div class="modes">${btn('viewMode(0)','서사','on')}${btn('viewMode(1)','진행 상황')}</div>${s?link('read/'+s.num,icon('play')+'이어 읽기　'+s.code+' · '+esc(s.title),'last'):''}</div><div class="board"><section><div id="lineFeature"></div>${libraryTabs()}</section></div></div></div>`
+ return `<div class="library"><div class="wrap"><details class="lineDrawer" ${wideShelf.matches?"open":""} ontoggle="if(this.open)centerLine()"><summary>${icon('book-open')} 서사 목록 ${icon('chevron-down')}</summary>${lineMenu()}</details><div class="hubTop"><span class="hubLabel">서사 수록</span><div class="modes">${btn('viewMode(0)','서사','on')}${btn('viewMode(1)','진행 상황')}</div>${s?link('read/'+s.num,icon('play')+'이어 읽기　'+s.code+' · '+esc(s.title),'last'):''}</div><div class="board"><section><div id="lineFeature"></div>${libraryTabs()}</section></div></div></div>`
 }
 function later(i){let k=E[i].key;st.later=st.later.includes(k)?st.later.filter(v=>v!==k):[k,...st.later];save();render()}
 function eventPage(i){
@@ -257,7 +262,7 @@ function selectPerson(i,path='person'){
 }
 function personStories(i,page=0,q=''){
  const include=!!$('#includeMentions')?.checked
- const data=E.filter(e=>(e.title+' '+e.key).toLowerCase().includes(q.toLowerCase())).map(e=>[e,list(e.i).filter(s=>{return s.byActor.has(identity(i))||include&&hits(s,i).mentions.length})]).filter(x=>x[1].length)
+ const data=E.filter(e=>(e.title+' '+e.key).toLowerCase().includes(q.toLowerCase())).sort(byRelease).map(e=>[e,list(e.i).filter(s=>{return s.byActor.has(identity(i))||include&&hits(s,i).mentions.length})]).filter(x=>x[1].length)
  return head(data.length+' STORIES','등장 스토리')+data.slice(page*8,page*8+8).map(([e,ss])=>`<details class="indexGroup"><summary>${preview(e.i)}<span>${eTitle(e.i)}<small>${ss.length}편 · 대사 ${ss.reduce((v,s)=>v+(s.byActor.get(identity(i))?.direct.length||0),0)}회</small></span>${icon('chevron-down')}</summary>${link('event/'+e.i,'이야기 전체 보기 ↗','back')}${ss.map(s=>appearance(s,i,include)).join('')}</details>`).join('')+paginate(page,Math.ceil(data.length/8),'moreStories')+(!data.length?'공개된 기록이 없습니다.':'')
 }
 function moreStories(n){$('#personList').innerHTML=personStories(a,n,$('#storyQ').value);$('#storyQ').scrollIntoView()}

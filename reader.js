@@ -95,7 +95,7 @@ function font(v){st.size=Math.max(15,Math.min(33,st.size+v));save();stylePage();
 function theme(id){st.theme=id;save();stylePage()}
 window.onscroll=()=>{if(route==='time')return syncReturn();if(route!=='read'||stageOn())return;clearTimeout(timer);timer=setTimeout(()=>{if(route!=='read'||stageOn())return;let el=[...document.querySelectorAll('article')].find(x=>x.getBoundingClientRect().bottom>innerHeight*.42);if(el)position(+el.id.slice(1))},120)}
 function render(){
- releaseFilms()
+ graphObserver?.disconnect(); Atlas.stop(); releaseFilms()
  clearTimeout(timer);dlg.close();let [r,i,j]=location.hash.slice(1).split('/');a=Number(i)||0;b=j==null?undefined:Number(j)
  if((r==='event'&&!E[a])||(['person','rel'].includes(r)&&!DB.cast[a]))r=''
  route=r
@@ -103,11 +103,11 @@ function render(){
  TerminalUI.cancelBoot()
  bar();window.scrollTo(0,0)
  if(r==='read'&&S[a])return read(S[a],Number.isInteger(b)&&b>=0?b:undefined)
- let fn={'':frontPage,cinema:cinema,world:()=>factions(i),event:()=>eventPage(a),person:()=>i==null?directory():person(a,b||0),rel:()=>graphPage(i==null?1:a),time:()=>timeline(i),gallery:()=>gallery(i===undefined?null:a),shelf,find:()=>head('SEARCH','통합 검색')+'<input id="q" type="search" placeholder="마리아, MN-1, 기사…" aria-label="통합 검색" oninput="debounceSearch()"><div id="results"></div>'}
+ let fn={'':frontPage,cinema:cinema,world:()=>factions(i),event:()=>eventPage(a),person:()=>i==null?directory():person(a,b||0),rel:()=>i==='all'?Atlas.screen():graphPage(i==null?16:a),time:()=>timeline(i),gallery:()=>gallery(i===undefined?null:a),shelf,find:()=>head('SEARCH','통합 검색')+'<input id="q" type="search" placeholder="스토리, 대사, 인물 검색" aria-label="통합 검색" oninput="debounceSearch()"><div id="results"></div>'}
  main.classList.remove("archiveBoot")
  main.innerHTML=fn[r]?'<div class="wrap inner">'+fn[r]()+'</div>':home()
  if(r==='event')TerminalUI.cover(main.querySelector('.coverArt'))
- if($('#listings')){switchGroup(r==='library'&&labels[i]?i:libraryGroup)}
+ if($('#listings')){switchGroup(r==='library'&&labels[i]?i:'all')}
  if(r==='person'&&b===1&&location.hash.split('/')[3]){let el=document.querySelectorAll('details')[Number(location.hash.split('/')[3])-1];if(el){el.open=true;el.scrollIntoView()}}
  if(r==='person'&&i!=null&&DB.cast[a].npc){let tabs=$('.tabs');tabs.children[1].remove()}
  if(r==='find'){$('#q').value=query;$('#q').focus();search()}
