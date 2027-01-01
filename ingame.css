@@ -347,3 +347,9 @@ body .library.catalogue #sort{width:auto;max-width:100%}
 @container(max-width:669px){
  .arcJoint:before{content:"";position:absolute;inset:0 auto 0 5px;width:2px;background:var(--path)}
 }
+
+/* Show the whole event background, including when a card is hovered. */
+body .library .tile .coverArt:has(.eventBanner){aspect-ratio:16/9;background:var(--surface)}
+html body .library .tile .coverArt img.visual.eventBanner,
+body .arcPoster img.eventBanner,
+body summary img.eventBanner{object-fit:contain;object-position:center;transform:none;scale:none;filter:none}

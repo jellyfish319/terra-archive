@@ -326,7 +326,7 @@ html:not(.quiet) .spotlight{transition:background-color .4s}
 html:not(.quiet) .featureThumbs button{transition:translate .22s,box-shadow .22s,border-color .22s}
 html:not(.quiet) .featureThumbs button[aria-pressed=true]{translate:0 -4px;box-shadow:0 5px 14px #1b1e2a1f}
 html:not(.quiet) :is(.portraitCrop img,#events22 img,.albums a img,.tile img.visual,.lineIndex img){transition:scale .42s var(--settle)}
-html:not(.quiet) :is(.portraitTile:hover .portraitCrop img,#events22 a:hover img,.albums a:hover img,.tile:hover img.visual,.lineIndex a:hover img){scale:1.045}
+html:not(.quiet) :is(.portraitTile:hover .portraitCrop img,#events22 a:hover img,.albums a:hover img,.tile:hover img.visual:not(.eventBanner),.lineIndex a:hover img){scale:1.045}
 html:not(.quiet) :is(.sideIndex,.dock) a[aria-current]{animation:fRail .25s ease-out both}
 html:not(.quiet) :is(.front .scroll22,.tileGrid,.crests,.gallery,.albums) > :nth-child(-n+12){animation:fFocus .42s cubic-bezier(.16,.7,.27,1) backwards}
 html:not(.quiet) :is(.front .scroll22,.tileGrid,.crests,.gallery,.albums) > :nth-child(2){animation-delay:.045s}

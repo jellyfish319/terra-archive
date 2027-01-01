@@ -3,13 +3,19 @@ const chapters=E.map(()=>[]),speakerIds=new Map()
 cast.forEach(i=>alias[i].forEach(n=>{if(!speakerIds.has(n))speakerIds.set(n,identity(i))}))
 const labels={sea:'에기르',near:'카시미어',main:'메인 스토리',event:'사이드 스토리',mini:'미니 이벤트',record:'개인 레코드',is:'통합전략',ra:'생존연산',extra:'이벤트 부록',guide:'작전 안내',all:'전체',later:'읽을 목록'}
 const codes=['MARIA NEARL','PINUS SYLVESTRIS','NEAR LIGHT','AN OBSCURE WANDERER','','','','GRANI AND THE KNIGHTS’ TREASURE','UNDER TIDES','STULTIFERA NAVIS','PATH OF LIFE','EXODUS FROM THE PALE SEA']
+function eventBanner(i){
+ const e=E[i]
+ // The story-set key visual has feathered edges. The detail background retains the full frame.
+ return (e.kind==='event'||e.kind==='mini')&&storyIndex.art[e.key]?.[1]
+}
 function thumb(i){
  const e=E[i]
- return e.kind==='record'?(e.owner==null?'':'face_'+DB.people[e.owner]):storyIndex.art[e.key]?.[0]||storyIndex.art[E[e.parent]?.key]?.[0]||e.illustration||e.cover||''
+ if(e.kind==='record')return e.owner==null?'':'face_'+DB.people[e.owner]
+ return eventBanner(i)||storyIndex.art[e.key]?.[0]||storyIndex.art[E[e.parent]?.key]?.[0]||e.illustration||e.cover||''
 }
 function preview(i){
  const key=thumb(i)
- return key?pic(key,E[i].kind==='record'?'fileFace':''):icon('book-open')
+ return key?pic(key,E[i].kind==='record'?'fileFace':eventBanner(i)?'eventBanner':''):icon('book-open')
 }
 E.forEach((e,i)=>{
  e.i=i;titles[i]=e.title
@@ -206,9 +212,9 @@ function bindArc(g){
 window.addEventListener('resize',updateArcNav)
 
 function eventCard(i){
- let e=E[i],im=thumb(i),size=list(i).length,read=count(i),logo=im.replace(/^kv_/,'title_')
- let poster=e.kind==='main',brand=emblems.has(logo)&&!poster
- let art=im?pic(im,'visual')+(brand?pic(logo,'titleArt'):''):'<span class="eventCode">'+esc(list(i)[0].code.split('-')[0])+'</span>'
+ const e=E[i],im=thumb(i),size=list(i).length,read=count(i),poster=e.kind==='main'
+ const art=eventBanner(i)?`<img class="visual eventBanner" loading="lazy" decoding="async" src="${esc(im)}.webp" alt="">`
+  :im?pic(im,'visual'):'<span class="eventCode">'+esc(list(i)[0].code.split('-')[0])+'</span>'
  return `<a class="tile ${poster?'poster':''}" href="#event/${i}" aria-label="${eTitle(i)}"><div class="coverArt">${art}</div><div class="caption"><h3>${eTitle(i)}</h3>${read?`<footer>${read===size?'✓ 완독':'읽는 중'}</footer><meter value="${read}" max="${size}"></meter>`:''}</div></a>`
 }
 function scrollLines(dir){
