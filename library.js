@@ -107,7 +107,8 @@ function eventCard(i,n){
 }
 function scrollLines(dir){
  const menu=$('.lineMenu')
- menu.scrollBy(0,dir*(menu.clientHeight-62))
+ if(wideShelf.matches&&menu.closest('.library'))menu.scrollBy(dir*menu.clientWidth*.8,0)
+ else menu.scrollBy(0,dir*(menu.clientHeight-62))
 }
 function lineMenu(time=false){
  return '<div class="lineRail"><div class="railTop">서사 목록 <small>'+Object.keys(linesOfStory).length+'</small>'+btn('scrollLines(-1)',icon('chevron-down'),'','앞 서사')+btn('scrollLines(1)',icon('chevron-down'),'','다음 서사')+'</div><div class="lineMenu"  data-scroll-region tabindex="0" aria-label="서사 목록">'+Object.entries(linesOfStory).map(([key,[code,title,region]])=>`<button data-line="${key}" onclick="${time?'go(\'time/'+key+'\')':"switchGroup('"+key+"')"}">${pic('storyline_'+code)}<span><small>${key==='main'?'MAIN STORY':'STORY LINE　/　'+code.toUpperCase()} 　${region}</small>${title}</span></button>`).join('')+'</div></div>'
@@ -146,6 +147,7 @@ function switchGroup(g){
 }
 function centerLine(){
  const menu=$('.lineMenu'),current=menu.querySelector('.on')
+ if(current&&menu.scrollWidth>menu.clientWidth)menu.scrollLeft+=current.getBoundingClientRect().left-menu.getBoundingClientRect().left-(menu.clientWidth-current.offsetWidth)/2
  if(current&&menu.scrollHeight>menu.clientHeight){
   const y=current.getBoundingClientRect().top-menu.getBoundingClientRect().top
   if(y<0||y+current.offsetHeight>menu.clientHeight)menu.scrollTop+=y-Math.floor(menu.clientHeight/current.offsetHeight/2)*current.offsetHeight-8

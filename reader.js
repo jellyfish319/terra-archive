@@ -1,7 +1,7 @@
 const $=s=>document.querySelector(s), main=$('main'),dlg=$('dialog'),S=DB.stories
 const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const titles=[],covers=[]
-const nav=[['','스토리','book-open'],['person','인물 도감','users'],['rel','관계도','network'],['world','진영','library'],['time','연표','history'],['gallery','갤러리','images'],['shelf','내 서재','bookmark']]
+const nav=[['','홈','house'],['library','스토리','book-open'],['person','인물 도감','users'],['rel','관계도','network'],['world','진영','library'],['time','연표','history'],['gallery','갤러리','images'],['shelf','내 서재','bookmark']]
 const who=(n,s,j)=>s?.speaking&&Object.hasOwn(s.speaking,j)?s.speaking[j]:speakerIds.get(n)
 const art=(i,v=1)=>DB.cast[i].npc?(DB.cast[i].portrait||DB.people[i]):DB.people[i]+'_'+v,icon=n=>icons[n]||'',pic=(n,c='')=>`<img class="${c}" loading="${c==='cg'||c==='lazy'?'lazy':'eager'}" src="${n}.webp" alt="">`
 const link=(url,t,c='')=>`<a class="${c}" href="#${url}">${t}</a>`
@@ -50,17 +50,15 @@ function setToneLabel(){
 }
 function navLinks(){
  return nav.map(([p,t,n])=>{
-  const selected=route===p||(!p&&['event','read','library'].includes(route))||p==='gallery'&&route==='cinema'
-  return `<a href="#${p}" aria-label="${t}" title="${t}" ${selected?'class="on" aria-current="page"':''}>${icon(n)}<span>${t}</span></a>`
+  const selected=route===p||(p==='library'&&['event','read'].includes(route))
+  return `<a href="#${p}" aria-label="${t}" title="${t}" ${selected?'class="on" aria-current="page"':''}>${n==='house'?shellIcon('M3 10L12 2L21 10V21H15V14H9V21H3Z'):icon(n)}<span>${t}</span></a>`
  }).join('')
 }
 function bar(){
- document.body.dataset.view=route||'library'
+ document.body.dataset.view=route||'home'
  const logo=link('',`<svg viewBox="0 0 48 48" class="crest" aria-hidden="true"><path fill="currentColor" d="M24 1 46 41H2zm0 9L10 37h28Z" fill-rule="evenodd"/><path fill="currentColor" d="m24 14 3 9 9-3-7 9-5 15-5-15-7-9 9 3Z"/></svg><span>TERRA <strong>ARCHIVE</strong></span>`,'brand')
- $('header').innerHTML=`${logo}<nav aria-label="주 메뉴" data-scroll-region>${navLinks()}</nav><div class="tools"><a href="#find" class="tool" aria-label="통합 검색">${icon('search')}</a>${btn('tone()','','changeTone','화면 테마')}${btn('settings()',icon('settings-2'),'','환경 설정')}</div>`
+ $('header').innerHTML=folioHeader(logo)
  setToneLabel()
- const selected=$('nav .on')
- if(selected)$('nav').scrollLeft=selected.offsetLeft-$('nav').offsetLeft-24
 }
 function face(i){
  const {npc,focus}=DB.cast[i]
@@ -105,13 +103,13 @@ function render(){
  TerminalUI.cancelBoot()
  bar();window.scrollTo(0,0)
  if(r==='read'&&S[a])return read(S[a],Number.isInteger(b)&&b>=0?b:undefined)
- let fn={cinema:cinema,world:()=>factions(i),event:()=>eventPage(a),person:()=>person(a,b||0),rel:()=>graphPage(i==null?1:a),time:()=>timeline(i),gallery:()=>gallery(i===undefined?null:a),shelf,find:()=>head('SEARCH','통합 검색')+'<input id="q" type="search" placeholder="마리아, MN-1, 기사…" aria-label="통합 검색" oninput="debounceSearch()"><div id="results"></div>'}
+ let fn={'':frontPage,cinema:cinema,world:()=>factions(i),event:()=>eventPage(a),person:()=>i==null?directory():person(a,b||0),rel:()=>graphPage(i==null?1:a),time:()=>timeline(i),gallery:()=>gallery(i===undefined?null:a),shelf,find:()=>head('SEARCH','통합 검색')+'<input id="q" type="search" placeholder="마리아, MN-1, 기사…" aria-label="통합 검색" oninput="debounceSearch()"><div id="results"></div>'}
  main.classList.remove("archiveBoot")
  main.innerHTML=fn[r]?'<div class="wrap inner">'+fn[r]()+'</div>':home()
  if(r==='event')TerminalUI.cover(main.querySelector('.coverArt'))
  if($('#listings')){switchGroup(r==='library'&&labels[i]?i:libraryGroup)}
  if(r==='person'&&b===1&&location.hash.split('/')[3]){let el=document.querySelectorAll('details')[Number(location.hash.split('/')[3])-1];if(el){el.open=true;el.scrollIntoView()}}
- if(r==='person'&&DB.cast[a].npc){let tabs=$('.tabs');tabs.children[1].remove()}
+ if(r==='person'&&i!=null&&DB.cast[a].npc){let tabs=$('.tabs');tabs.children[1].remove()}
  if(r==='find'){$('#q').value=query;$('#q').focus();search()}
 }
 history.scrollRestoration='manual';window.onhashchange=render
