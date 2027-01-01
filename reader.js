@@ -121,7 +121,26 @@ function note(n){let key=mark(cur,n);openBox(head('BOOKMARK','문장 저장')+`<
 function record(n,add){let key=mark(cur,n);if(add)st.marks[key]=$('textarea').value;else delete st.marks[key];save();dlg.close();document.getElementById('l'+n)?.querySelector(':scope>button')?.classList.toggle('gold',add)}
 function position(n){line=n;st.pos[cur.id]=n;st.last=cur.id;save();$('#pct').textContent=Math.round(100*(n+1)/cur.lines.length)+'%';$('.readbar').style.setProperty('--pct',$('#pct').textContent)}
 function changeMode(){st.mode=+!st.mode;save();read(cur,line)}
-window.onscroll=()=>{if(route==='time')return syncReturn();if(route!=='read'||stageOn())return;clearTimeout(timer);timer=setTimeout(()=>{if(route!=='read'||stageOn())return;let el=[...document.querySelectorAll('article')].find(x=>x.getBoundingClientRect().bottom>innerHeight*.42);if(el)position(+el.id.slice(1))},120)}
+// Explicit jumps already saved the exact row. Only infer a position after the reader scrolls away.
+let jumpY
+function keepJump(){
+ clearTimeout(timer)
+ jumpY=scrollY
+}
+window.onscroll=()=>{
+ if(route==='time')return syncReturn()
+ if(route!=='read'||stageOn())return
+ clearTimeout(timer)
+ if(scrollY===jumpY)return
+ timer=setTimeout(()=>{
+  if(route!=='read'||stageOn()||scrollY===jumpY)return
+  jumpY=undefined
+  const articles=document.querySelectorAll('#page article')
+  const el=scrollY<=0?articles[0]:scrollY+innerHeight>=document.documentElement.scrollHeight-1?articles[articles.length-1]:
+   [...articles].find(x=>x.getBoundingClientRect().bottom>innerHeight*.42)
+  if(el)position(+el.id.slice(1))
+ },120)
+}
 function render(){
  Player.leave()
  graphObserver?.disconnect(); Atlas.stop(); releaseFilms()

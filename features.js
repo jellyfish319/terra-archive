@@ -169,6 +169,7 @@ function relations(i){
    if(state.picked==='침묵하는 여인 (긴 여정)')state.picked=personId('char_4204_mantra')
    if(state.picked==='컬럼비아 부통령')state.picked=personId('poses/avg_npc_897_1')
    if(DB.people[v]==='char_197_poca'&&DB.people[state.picked]==='poses/avg_npc_1159_1')state.picked='타티야나 (우르수스 학생)'
+   if(typeof state.picked==='number'&&DB.cast[state.picked])state.picked=identity(state.picked)
    state.mode=b}catch{}
  }
  let active=buckets.findIndex(arr=>arr.length),primary=[],shared=false,page=0,rows=[],pairs=[],picked=state.picked
@@ -222,7 +223,7 @@ function relations(i){
   pairs=shared?peerData(ss,v,event,q).map(group=>{
     const [j,stories]=group
     return {group,j,label:'동시 등장',k:stories[0].num,n:stories[0].byActor.get(j).direct[0]}
-  }):primary.filter(r=>[...(alias[r.j]||[r.j]),...(DB.cast[r.j]?.scoped||[]),DB.cast[r.j]?.en||'',r.label].some(t=>String(t).toLowerCase().includes(q))).map(r=>{
+  }):primary.filter(r=>matchesPerson(r.j,q)||searchFold(r.label).includes(searchFold(q))).map(r=>{
     if(!event)return r
     const proofs=r.proofs.filter(p=>p.k==null?event==='file':S[p.k].e===+event)
     return proofs.length?{...r,proofs,k:proofs[0].k,n:proofs[0].line,label:proofs[0].label}:null
@@ -304,7 +305,7 @@ function relations(i){
 function peerData(ss,v,event,q){
  const map=new Map()
  for(let s of ss)if(event===''||+event===s.e)for(let j of s.speakers){
- if(v===j||![...alias[j],DB.cast[j]?.en||""].some(n=>n.toLowerCase().includes(q)))continue
+ if(v===j||!matchesPerson(j,q))continue
  if(!map.has(j))map.set(j,[])
  map.get(j).push(s)
  }
@@ -326,12 +327,13 @@ function turn(n){
  if(n<0||n>=cur.lines.length)return
  position(n)
  if(stageOn())draw();else {const el=document.getElementById('l'+n);(el?.previousElementSibling?.matches('.clipBox')?el.previousElementSibling:el?.nextElementSibling?.matches('.clipBox')&&cur.videos?.some(v=>v[0]===n&&v[2]==='after')?el.nextElementSibling:el)?.scrollIntoView({block:'center'})}
+ if(!stageOn())keepJump()
 }
 function pick(n,k){
  st.choices[mark(cur,n)]=cur.lines[n][5].options[k][0]
  position(n);draw()
  if(stageOn())turn(n+1)
- else document.getElementById('l'+n).scrollIntoView({block:'center'})
+ else {document.getElementById('l'+n).scrollIntoView({block:'center'});keepJump()}
 }
 function nextStory(){
  const chapter=list(cur.e),following=chapter[chapter.indexOf(cur)+1]
@@ -397,7 +399,9 @@ function read(s,n){
  clearTimeout(timer)
  if(!stageOn())Player.leave()
  main.innerHTML=readBar(s)
- position(line);draw();stylePage();if(line&&!stageOn())turn(line);else window.scrollTo(0,0)
+ position(line);draw();stylePage()
+ if(line&&!stageOn())turn(line)
+ else {window.scrollTo(0,0);keepJump()}
 }
 let graphObserver
 function alignNetwork(map){

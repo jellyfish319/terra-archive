@@ -356,7 +356,9 @@ function eventPage(i){
 function choosePerson(i,path){
  openBox(head('INDEX','인물 찾기')+`<input type="search" placeholder="오퍼레이터명, 본명, 별칭 검색" id="personQ" aria-label="인물 찾기"><div class="switches">${['전체','오퍼레이터','NPC','즐겨찾기'].map((t,n)=>btn('drawPeople('+n+')',t)).join('')}</div><select id="campFilter" aria-label="진영 선택" onchange="drawPeople()"><option value="">전체 진영</option>${Object.entries(camps).map(([id,t])=>`<option value="${id}">${t}</option>`).join('')}</select><div id="options" data-scroll-region></div>`)
  let filter=0
- window.drawPeople=(n=filter)=>{filter=n;let q=$('#personQ').value.trim().toLowerCase();let results=cast.filter(j=>(!$('#campFilter').value||DB.cast[j].camps?.includes($('#campFilter').value))&&[...alias[j],...(DB.cast[j].scoped||[]),DB.cast[j].en||'',DB.people[j]].some(t=>t.toLowerCase().includes(q))&&(!n||(n===1?!DB.cast[j].npc:n===2?DB.cast[j].npc:st.fav.includes(j)))).sort((a,b)=>names[a].localeCompare(names[b],'ko'))
+ window.drawPeople=(n=filter)=>{filter=n;let q=$('#personQ').value.trim().toLowerCase();const graph=path==='rel'
+ const pool=graph?[...new Set(cast.map(identity))]:cast
+ let results=pool.filter(j=>(!$('#campFilter').value||DB.cast[j].camps?.includes($('#campFilter').value))&&(matchesPerson(j,q,graph)||DB.people[j].toLowerCase().includes(q))&&(!n||(n===1?!DB.cast[j].npc:n===2?DB.cast[j].npc:graph?st.fav.some(v=>identity(v)===j):st.fav.includes(j)))).sort((a,b)=>names[a].localeCompare(names[b],'ko'))
  dlg.querySelectorAll('.switches button').forEach((b,j)=>b.classList.toggle('on',n===j))
  $('#options').scrollTop=0
  $('#options').innerHTML=results.map(j=>btn("dlg.close();go('"+path+'/'+j+"')",face(j)+names[j],i===j?'on':'')).join('')||'<p>일치하는 인물이 없습니다.</p>'}

@@ -216,19 +216,13 @@ function portraitStyle(id){
 }
 const Atlas=(()=>{
  let currentClan="",model,dispose,focus=16,filter='',includeSolo=false,cam={x:0,y:0,z:1}
- const fold=text=>text.normalize('NFKC').toLowerCase().replace(/[\s‘’“”'·.-]/g,'')
+ const fold=searchFold
  function create(){
-  const terms=new Map()
-  DB.cast.forEach((p,i)=>{
-   const j=identity(i)
-   if(!terms.has(j))terms.set(j,new Set())
-   for(const word of [p.name,p.en,...p.aliases,...(p.scoped||[])])if(word)terms.get(j).add(fold(word))
-  })
   const nodes=new Map(),edges=[],pairs=new Map()
   function ensure(id){
    if(!nodes.has(id)){
     const guest=typeof id==='string',name=guest?id:names[id]
-    const aliases=guest?[fold(name)]:[...terms.get(id)]
+    const aliases=graphTerms(id)
     nodes.set(id,{id,name,camp:affiliation(id),guest,npc:guest||DB.cast[id].npc,q:aliases,links:[],x:0,y:0,u:0,v:0})
    }
    return nodes.get(id)
@@ -280,9 +274,13 @@ const Atlas=(()=>{
    const frame=shown.filter(n=>branch.has(n.camp))
    const xs=frame.map(p=>p.x),ys=frame.map(p=>p.y)
    const x=(Math.min(...xs)+Math.max(...xs))/2,y=(Math.min(...ys)+Math.max(...ys))/2
+   // Fit the actual plot area above the controls, including the radius of edge dots.
+   const bottom=h-canvas.parentElement.querySelector('.mapControls').offsetTop+20
+   const top=34
    const z=Math.min(9,(w-88)/Math.max(1,(Math.max(...xs)-Math.min(...xs))*scaleX),
-     (h-112)/Math.max(1,(Math.max(...ys)-Math.min(...ys))*scaleY))
-   cam={x,y,z:Math.max(1,z)};draw()
+     (h-top-bottom)/Math.max(1,(Math.max(...ys)-Math.min(...ys))*scaleY))
+   const zoom=Math.max(.7,z),dy=(bottom-top)/2-(h<300?12:0)
+   cam={x,y:y+dy/(zoom*scaleY),z:zoom};draw()
   }
   const locate=n=>{cam={x:n.x,y:n.y,z:Math.max(cam.z,4.2)};draw()}
   const el=$('#graphIndex'),split=$('.atlasSplit')
@@ -685,7 +683,7 @@ const Atlas=(()=>{
   canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(-Math.sign(e.deltaY)*.18),e.offsetX,e.offsetY)}
   canvas.onkeydown=e=>{
    const f={ArrowLeft:()=>pan(50,0),ArrowRight:()=>pan(-50,0),ArrowUp:()=>pan(0,50),ArrowDown:()=>pan(0,-50),'+':()=>zoom(1.4),'=':()=>zoom(1.4),'-':()=>zoom(.7),Home:focusGroup,Enter:()=>locate(selected),Escape:()=>$('#atlasBack').click()}[e.key]
-   if(f){e.preventDefault();f()}
+   if(f){e.preventDefault();e.stopPropagation();f()}
   }
   const pointers=new Map()
   let moved=0

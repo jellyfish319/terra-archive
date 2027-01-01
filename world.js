@@ -173,12 +173,12 @@ function search(){
  for(const f of factionsList)if(has(f.name+' '+f.en))sets[0].push(()=>link('world/'+f.key,pic('logo_'+f.key,'camp')+f.name,'back'))
  for(const i of cast){
   const p=DB.cast[i]
-  if(has([names[i],...alias[i],...(p.scoped||[]),DB.people[i],p.en].join(' ')))sets[0].push(()=>link('person/'+i,face(i)+esc(names[i]),'back'))
+  if(matchesPerson(i,q,false)||has(DB.people[i]))sets[0].push(()=>link('person/'+i,face(i)+esc(names[i]),'back'))
  }
  for(const r of dated)if(has([r.when,r.title,r.note].join(' ')))sets[2].push(()=>link('time/world/'+r.e,esc(r.when)+'　'+esc(r.title),'row'))
  for(const r of evidence.links){
   const x=personId(r.a),y=r.guest||personId(r.b),name=r.guest||names[y]
-  if(has([names[x],name,r.label,r.note].join(' '))){
+  if(matchesPerson(x,q)||matchesPerson(y,q)||has([r.label,r.note].join(' '))){
    const id=r.guest?'g'+encodeURIComponent(y):y
    sets[2].push(()=>link('rel/'+x+'/'+Object.keys(proofKinds).indexOf(r.kind)+'/'+id,'<b>'+esc(names[x]+' · '+name)+'</b><span>'+esc(r.label)+'</span>'+icon('chevron-right'),'row'))
   }

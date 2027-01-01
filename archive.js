@@ -4,6 +4,20 @@ const profileId=i=>DB.cast[i]?.redirect??i
 const cast=names.map((_,i)=>i).filter(i=>profileId(i)===i)
 const variants=DB.variants, origins=new Map(variants.flatMap(arr=>arr.map(i=>[i,arr[0]])))
 const identity=i=>origins.get(profileId(i))??profileId(i)
+// Search keys are separate from the reader's speaker map. Homonyms never resolve dialogue globally.
+const searchFold=text=>String(text??'').normalize('NFKC').toLowerCase().replace(/[\s‘’“”'·.-]/g,'')
+const personKeys=DB.cast.map(p=>[p.name,p.en,...p.aliases,...(p.scoped||[]),...(p.identifiers||[]).map(r=>r[1])].map(searchFold).filter(Boolean))
+const graphKeys=new Map()
+personKeys.forEach((keys,i)=>{
+ const id=identity(i)
+ if(!graphKeys.has(id))graphKeys.set(id,new Set())
+ keys.forEach(k=>graphKeys.get(id).add(k))
+})
+function graphTerms(id){return typeof id==='string'?[searchFold(id)]:Array.from(graphKeys.get(identity(id))||[])}
+function matchesPerson(id,term,combined=true){
+ const query=searchFold(term)
+ return !query||(combined?graphTerms(id):personKeys[id]).some(k=>k.includes(query))
+}
 function group(i){return DB.cast[i].npc?'NPC':!dossier[DB.people[i]]?.[1]?'임시 모집':'오퍼레이터'}
 function artbook(i){
  let item=DB.cast[i]
