@@ -8,11 +8,11 @@ function artbook(i){
  let item=DB.cast[i]
  if(item.npc){
  let seen=new Map()
- for(let s of S)for(let [n,r] of s.lines.entries())for(let k of (r[4]||[]).slice(0,2))if(item.artKeys.includes(artBase(k))&&!seen.has(k))seen.set(k,link('read/'+idx(s)+'/'+n,pic('poses/'+k)+s.code+' ↗'))
+ for(let s of S)for(let [n,r] of s.lines.entries())for(let k of (r[4]||[]).slice(0,2))if(k&&!seen.has(k)&&(s.stageRoles?.[artBase(k)]?stageOwner(s,n,k)===identity(i):item.artKeys.includes(artBase(k))))seen.set(k,link('read/'+idx(s)+'/'+n,pic('poses/'+k)+s.code+' ↗'))
  return head('SCENES','장면별 모습')+'<div class="looks">'+[...seen.values()].join('')+'</div>'
  }
  let looks=[[art(i),'정예화 이전'],...(item.elite?[[art(i,2),'2차 정예화']]:[]),...item.skins.map(([k,t])=>[k,'스킨 · '+t])]
- return head('ILLUSTRATIONS','일러스트')+'<div class="looks">'+looks.map(artTile).join('')+'</div>'+(!item.elite?'<p>별도 2차 정예화 일러스트가 없습니다.</p>':'')
+ return head('ILLUSTRATIONS','일러스트')+'<div class="looks">'+looks.map(artTile).join('')+'</div>'
 }
 function zoomArt(k){openBox(pic(k,'full')+pinButton(k))}
 function figures(r){
@@ -46,7 +46,7 @@ function appearance(s,i,include=false){
  let {direct,mentions=[],shown}=include?hits(s,i):s.byActor.get(identity(i))
  if(!direct.length&&!mentions.length&&!shown.length)return ''
  let links=[[direct,'대사'],[shown,'화면 등장'],[mentions,'언급 후보']].filter(([v])=>v.length)
- return `<div class="appearance"><b>${s.code}　${s.title} · ${s.tag}</b><div>${links.map(([v,t])=>link('read/'+idx(s)+'/'+v[0],t+' '+v.length+' ↗')).join('')}</div></div>`
+ return `<div class="appearance"><b>${s.code}　${s.title} · ${s.tag}</b><div>${links.map(([v,t])=>link('read/'+idx(s)+'/'+v[0],t+' ↗')).join('')}</div></div>`
 }
 function connections(v){
  const rows=new Map()
@@ -65,7 +65,7 @@ const nodeLayouts=[
 ]
 function peerTable(rows){
  return '<div class="starMap tableMap"><div class="peerTable" data-scroll-region role="group" aria-label="인물 목록">'+rows.map(({j,label,proofs},i)=>
-  `<button class="peerItem" aria-pressed="false" onclick="inspectPeer(${i})">${face(j)}<b>${esc(names[j]??j)}</b><span>${esc(label)}</span><small>${proofs?proofs.length+'건':''}</small></button>`
+  `<button class="peerItem" aria-pressed="false" onclick="inspectPeer(${i})">${face(j)}<b>${esc(names[j]??j)}</b><span>${esc(label)}</span></button>`
  ).join('')+'</div><div class="starInfo" aria-live="polite"></div></div>'
 }
 function orbit(v,rows,kind){
@@ -114,7 +114,7 @@ function peerInfo(v,{j,label,k,n,proofs}){
 function graphPage(v){return networkTitle(v)+relations(v)}
 function nearTimeline(){
  const phases=[['회상','기사의 길',23],['예선','가문의 휘장과 마리아의 출전',1],['팀전','기사 두 명과 맞선 마리아',16],['귀환','경기장에 돌아온 빛의 기사',17],['대회 전후 · 회상 포함','피누스 실베스트리스의 시선',19],['본선','토너먼트 개막을 앞둔 영지',26],['대결','빛의 기사와 양초의 기사',34],['결승','빛의 기사와 피의 기사',48],['대회 직후','새로운 여정을 준비하는 가족',49],['영지 밖','길을 떠난 무에나',53],['즈보넥','국경 도시에서 이어지는 사건',55],['후일담','두 곳에서의 작별',59]]
- return head('KAZIMIERZ　 /　 CHRONOLOGY','사건 연표')+'<p>제24회 기사 대회를 기준으로 주요 사건을 배치했습니다. 회상과 동시기 이야기는 본편과 구분했습니다.</p><div class="chronicle">'+phases.map(([tag,t,k],i)=>{
+ return head('KAZIMIERZ　 /　 CHRONOLOGY','사건 연표')+'<div class="chronicle">'+phases.map(([tag,t,k],i)=>{
  let s=S[k]
  return `<section class="milestone ${i===0||i===4?'parallel':''}"><b>${tag}</b>${link('read/'+k, pic(covers[s.e])+'<div><small>'+titles[s.e]+'　/　'+s.code+'</small><h3>'+(t)+'</h3><em>'+s.title+' · '+s.tag+'</em></div>'+icon('chevron-right'))}</section>`
  }).join('')+'</div>'

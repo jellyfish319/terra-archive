@@ -18,13 +18,18 @@ E.forEach((e,i)=>{
 const artBase=k=>k.split('~')[0].split('-')[0]
 const artOwners=new Map()
 for(const i of cast)for(const key of DB.cast[i].artKeys)artOwners.set(key,identity(i))
+// Crowd sprites may belong to a named character for just one scene.
+function stageOwner(s,n,sprite){
+ const base=artBase(sprite)
+ return s.stageRoles?.[base]?.find(([a,b])=>a<=n&&n<=b)?.[2]??artOwners.get(base)
+}
 // Joint dialogue counts for both named speakers only when their on-stage art agrees.
 function speakingPair(s,j){
  const [w,,,,[left,right,f]]=s.lines[j]
  if(!w||!left||!right||f!==0||Object.hasOwn(s.speaking||{},j)||!/[&＆/]/.test(w))return
  const labels=w.split(/\s*[&＆/]\s*/)
  if(labels.length!==2)return
- const ids=labels.map(n=>who(n,s,j)),onStage=[left,right].map(k=>artOwners.get(artBase(k)))
+ const ids=labels.map(n=>who(n,s,j)),onStage=[left,right].map(k=>stageOwner(s,j,k))
  if(ids[0]!==ids[1]&&ids.every(v=>v!=null&&onStage.includes(v)))return ids
 }
 S.forEach((s,i)=>{
@@ -45,7 +50,7 @@ S.forEach((s,i)=>{
     for(const id of pair){s.speakers.add(id);add(id,'direct',j)}
    }
   }
-  for(let a=0;a<2;a++)if(r[4][a])add(artOwners.get(artBase(r[4][a])),'shown',j)
+  for(let a=0;a<2;a++)if(r[4][a])add(stageOwner(s,j,r[4][a]),'shown',j)
  })
 })
 for(const s of S.filter(s=>s.beforeId)){
@@ -111,7 +116,7 @@ function branchLinks(current=null,selected){
   const text=preview(k)+'<span><small>'+name+'</small><b>'+eTitle(k)+'</b></span>'
   return active?'<div class="storyEnd here" aria-current="page">'+text+'</div>':link('event/'+k,text,'storyEnd')
  }
- return `<section class="storyPairs"><div class="pairTitle">연결 스토리 <small>${pairs.length}</small>${pairs.length>4?'<button aria-expanded="false" onclick="expandPairs(this)">전체 보기 ＋</button>':''}</div><div class="pairGrid">${pairs.map(([a,b])=>'<div class="storyPair">'+end(a,0)+icon('arrow-right')+end(b,1)+'</div>').join('')}</div></section>`
+ return `<section class="storyPairs"><div class="pairTitle">연결 스토리${pairs.length>4?'<button aria-expanded="false" onclick="expandPairs(this)">전체 보기 ＋</button>':''}</div><div class="pairGrid">${pairs.map(([a,b])=>'<div class="storyPair">'+end(a,0)+icon('arrow-right')+end(b,1)+'</div>').join('')}</div></section>`
 }
 function expandPairs(el){
  const more=el.closest('.storyPairs').classList.toggle('expanded')
@@ -123,7 +128,7 @@ function eventCard(i,n){
  let e=E[i],im=thumb(i),size=list(i).length,read=count(i),logo=im.replace(/^kv_/,'title_')
  let poster=e.kind==='main',brand=emblems.has(logo)&&!poster
  let art=im?pic(im,'visual')+(brand?pic(logo,'titleArt'):''):'<span class="eventCode">'+esc(list(i)[0].code.split('-')[0])+'</span>'
- return `<a class="tile ${poster?'poster':''}" href="#event/${i}" aria-label="${eTitle(i)}"><div class="coverArt">${art}</div><b>${n!=null?String(n+1).padStart(2,'0'):e.rich?'장면 지원':'텍스트'}</b><div class="caption"><h3>${eTitle(i)}</h3><footer>${read===size?'✓ 완독':read+' / '+size+'편'} ${icon('arrow-right')}</footer><meter value="${read}" max="${size}"></meter></div></a>`
+ return `<a class="tile ${poster?'poster':''}" href="#event/${i}" aria-label="${eTitle(i)}"><div class="coverArt">${art}</div>${n==null?'':'<b>'+String(n+1).padStart(2,'0')+'</b>'}<div class="caption"><h3>${eTitle(i)}</h3>${read?`<footer>${read===size?'✓ 완독':'읽는 중'}</footer><meter value="${read}" max="${size}"></meter>`:''}</div></a>`
 }
 function scrollLines(dir){
  const menu=$('.lineMenu')
@@ -131,7 +136,7 @@ function scrollLines(dir){
  else menu.scrollBy(0,dir*(menu.clientHeight-62))
 }
 function lineMenu(time=false){
- return '<div class="lineRail"><div class="railTop">서사 목록 <small>'+Object.keys(linesOfStory).length+'</small>'+btn('scrollLines(-1)',icon('chevron-down'),'','앞 서사')+btn('scrollLines(1)',icon('chevron-down'),'','다음 서사')+'</div><div class="lineMenu"  data-scroll-region tabindex="0" aria-label="서사 목록">'+Object.entries(linesOfStory).map(([key,[code,title,region]])=>`<button data-line="${key}" onclick="${time?'go(\'time/'+key+'\')':"switchGroup('"+key+"')"}">${pic('storyline_'+code)}<span><small>${key==='main'?'MAIN STORY':'STORY LINE　/　'+code.toUpperCase()} 　${region}</small>${title}</span></button>`).join('')+'</div></div>'
+ return '<div class="lineRail"><div class="railTop">서사 목록'+btn('scrollLines(-1)',icon('chevron-down'),'','앞 서사')+btn('scrollLines(1)',icon('chevron-down'),'','다음 서사')+'</div><div class="lineMenu"  data-scroll-region tabindex="0" aria-label="서사 목록">'+Object.entries(linesOfStory).map(([key,[code,title,region]])=>`<button data-line="${key}" onclick="${time?'go(\'time/'+key+'\')':"switchGroup('"+key+"')"}">${pic('storyline_'+code)}<span><small>${key==='main'?'MAIN STORY':'STORY LINE　/　'+code.toUpperCase()} 　${region}</small>${title}</span></button>`).join('')+'</div></div>'
 }
 function viewMode(n){
  progressView=!!n
@@ -140,8 +145,8 @@ function viewMode(n){
 }
 function progressBoard(){
  return Object.entries(linesOfStory).map(([k,[code,t,r]])=>{
- let group=routes[k],num=group.reduce((v,i)=>v+count(i),0),total=group.reduce((v,i)=>v+list(i).length,0)
- return '<section class="track">'+link('library/'+k,pic('storyline_'+code)+'<div><small>'+r+'　/　'+num+' OF '+total+'</small><h2>'+t+'</h2></div>')+'<div class="tiles">'+group.map((i,n)=>eventCard(i,n)).join('')+'</div></section>'
+ let group=routes[k]
+ return '<section class="track">'+link('library/'+k,pic('storyline_'+code)+'<div><small>'+r+'</small><h2>'+t+'</h2></div>')+'<div class="tiles">'+group.map((i,n)=>eventCard(i,n)).join('')+'</div></section>'
  }).join('')
 }
 function libraryTabs(){
@@ -213,7 +218,7 @@ function lineHero(group,selected){
  <div class="lineCaption">
  <div class="lineId"><span>${num(idx)} / ${String(entries.length).padStart(2,"0")}</span>${pic('storyline_'+code)}<b>${esc(region)}　·　${esc(title)}</b></div>
  <h1>${eTitle(key)}</h1>
- <div class="lineStats">${labels[e.kind]}　·　${dateOf(key)?dateOf(key)+'　·　':''}${count(key)} / ${list(key).length}편</div>
+ <div class="lineStats">${labels[e.kind]}${dateOf(key)?'　·　'+dateOf(key):''}</div>
  ${subtitle&&subtitle.length<=74?'<p>'+esc(subtitle)+'</p>':''}
  <div class="lineActions">${link('read/'+target.num,icon('play')+(st.done[target.id]?'다시 읽기':target.id in st.pos?'이어 읽기':'읽기 시작'),'primary')}${link('event/'+key,'목차 열기'+icon('chevron-right'),'quickRead')}</div></div></section>
  ${choices&&entries.length>1?'<div class="storyStrip" role="group" aria-label="서사 순서" data-scroll-region>'+choices+'</div>':''}`
@@ -241,8 +246,8 @@ function showLibrary(page=0){
  let pageSize=path?Math.max(12,path.length):12,view=items.slice(page*pageSize,page*pageSize+pageSize)
  const card=e=>!thumb(e.i)&&e.kind!=='record'?plainArchive(e):e.kind==='record'?link('event/'+e.i,(e.owner!=null?face(e.owner):icon('book-open'))+'<div><small>'+esc(names[e.owner]||'개인 레코드')+'</small><h3>'+esc(e.title)+'</h3></div>','recCard'):eventCard(e.i,path&&sort===4?path.indexOf(e.i):null)
  const related=path?branchLinks(null,new Set(view.map(e=>e.i))):''
- const listTitle=head(items.length+' STORIES',q?'전체 검색 결과':path?$('#sort').selectedOptions[0].textContent:labels[g])
- $('#listings').innerHTML=(path?listTitle:listTitle.replaceAll('h2>','h1>'))+related+(view.length?'<div class="tiles">'+view.map(card).join('')+'</div>':g==='later'?'이벤트 상세에서 읽을 목록에 추가하세요.':'조건에 맞는 기록이 없습니다.')+paginate(page,Math.ceil(items.length/pageSize),'libFlip')+(path&&records.length?head('RECORDS','관련 개인 기록')+'<div class="tiles">'+records.map(card).join('')+'</div>':'')
+ const listTitle=head('',q?'전체 검색 결과':path?$('#sort').selectedOptions[0].textContent:labels[g])
+ $('#listings').innerHTML=(path?listTitle:listTitle.replaceAll('h2>','h1>'))+related+(view.length?'<div class="tiles">'+view.map(card).join('')+'</div>':g==='later'?'읽을 목록이 비어 있습니다.':'조건에 맞는 기록이 없습니다.')+paginate(page,Math.ceil(items.length/pageSize),'libFlip')+(path&&records.length?head('RECORDS','관련 개인 기록')+'<div class="tiles">'+records.map(card).join('')+'</div>':'')
 }
 function libFlip(n){showLibrary(n);$('.filters').scrollIntoView()}
 const wideShelf=matchMedia('(min-width:1120px)')
@@ -261,8 +266,8 @@ function eventPage(i){
  const visual=covers[i]?`<button type="button" class="coverArt" onclick="openBox(pic(covers[${i}],'full'))" aria-label="${esc(record?names[e.owner]:e.title)} 원화 확대">
    ${crest?pic('logo_'+crest,'coverCrest'):''}<img class="coverImage" fetchpriority="high" alt="" src="${covers[i]}.webp">
  </button>`:''
- return link('library/'+e.group,icon('arrow-left')+' '+labels[e.group],'back')+related+`<div class="banner storyCover${record?' soloCover':''}"><div class="coverInfo"><small>${labels[e.kind]}　 /　 ${e.rich?'장면 지원':'텍스트'}　 ${dateOf(i)}</small><h1>${eTitle(i)}</h1>${record?link("person/"+e.owner,esc(names[e.owner])+" ↗","coverName"):""}${storyIndex.art[e.key]?.[2]?'<p class="synopsis">'+esc(storyIndex.art[e.key][2])+'</p>':''}<p>${count(i)} / ${list(i).length}편　약 ${list(i).reduce((a,x)=>a+x.minutes,0)}분</p><div class="coverActions">${link('read/'+idx(active),icon('play')+(active.id in st.pos?'이어 읽기':'읽기 시작'),'primary')} ${btn('later('+i+')',st.later.includes(e.key)?'목록에서 제외':'＋ 읽을 목록','ghost')} ${hasArt(i)?link('gallery/'+i,'갤러리','ghost'):''} ${!['main','mini','event'].includes(e.kind)?'':link('time/world/'+i,'사건 연표','ghost')}</div></div>${visual}</div><div class="trail">${prev!=null?link('event/'+prev,'← '+titles[prev]):''}${next!=null?link('event/'+next,titles[next]+' →'):''}</div>`+
- (people.length?'<details><summary>대사가 있는 인물 · '+people.length+'</summary><div class="members">'+people.map(j=>link('person/'+j,face(j)+names[j])).join('')+'</div></details>':'')+episodeIndex(i)
+ return link('library/'+e.group,icon('arrow-left')+' '+labels[e.group],'back')+related+`<div class="banner storyCover${record?' soloCover':''}"><div class="coverInfo"><small>${labels[e.kind]}　${dateOf(i)}</small><h1>${eTitle(i)}</h1>${record?link("person/"+e.owner,esc(names[e.owner])+" ↗","coverName"):""}${storyIndex.art[e.key]?.[2]?'<p class="synopsis">'+esc(storyIndex.art[e.key][2])+'</p>':''}<div class="coverActions">${link('read/'+idx(active),icon('play')+(active.id in st.pos?'이어 읽기':'읽기 시작'),'primary')} ${btn('later('+i+')',st.later.includes(e.key)?'목록에서 제외':'＋ 읽을 목록','ghost')} ${hasArt(i)?link('gallery/'+i,'갤러리','ghost'):''} ${!['main','mini','event'].includes(e.kind)?'':link('time/world/'+i,'사건 연표','ghost')}</div></div>${visual}</div><div class="trail">${prev!=null?link('event/'+prev,'← '+titles[prev]):''}${next!=null?link('event/'+next,titles[next]+' →'):''}</div>`+
+ (people.length?'<details><summary>등장인물</summary><div class="members">'+people.map(j=>link('person/'+j,face(j)+names[j])).join('')+'</div></details>':'')+episodeIndex(i)
 }
 function choosePerson(i,path){
  openBox(head('INDEX','인물 찾기')+`<input type="search" placeholder="오퍼레이터명, 본명, 별칭 검색" id="personQ" aria-label="인물 찾기"><div class="switches">${['전체','오퍼레이터','NPC','즐겨찾기'].map((t,n)=>btn('drawPeople('+n+')',t)).join('')}</div><select id="campFilter" aria-label="진영 선택" onchange="drawPeople()"><option value="">전체 진영</option>${Object.entries(camps).map(([id,t])=>`<option value="${id}">${t}</option>`).join('')}</select><div id="options" data-scroll-region></div>`)
@@ -279,7 +284,7 @@ function selectPerson(i,path='person'){
 function personStories(i,page=0,q=''){
  const include=!!$('#includeMentions')?.checked
  const data=E.filter(e=>(e.title+' '+e.key).toLowerCase().includes(q.toLowerCase())).sort(byRelease).map(e=>[e,list(e.i).filter(s=>{return s.byActor.has(identity(i))||include&&hits(s,i).mentions.length})]).filter(x=>x[1].length)
- return head(data.length+' STORIES','등장 스토리')+data.slice(page*8,page*8+8).map(([e,ss])=>`<details class="indexGroup"><summary>${preview(e.i)}<span>${eTitle(e.i)}<small>${ss.length}편 · 대사 ${ss.reduce((v,s)=>v+(s.byActor.get(identity(i))?.direct.length||0),0)}회</small></span>${icon('chevron-down')}</summary>${link('event/'+e.i,'이야기 전체 보기 ↗','back')}${ss.map(s=>appearance(s,i,include)).join('')}</details>`).join('')+paginate(page,Math.ceil(data.length/8),'moreStories')+(!data.length?'공개된 기록이 없습니다.':'')
+ return head('','등장 스토리')+data.slice(page*8,page*8+8).map(([e,ss])=>`<details class="indexGroup"><summary>${preview(e.i)}<span>${eTitle(e.i)}</span>${icon('chevron-down')}</summary>${link('event/'+e.i,'이야기 전체 보기 ↗','back')}${ss.map(s=>appearance(s,i,include)).join('')}</details>`).join('')+paginate(page,Math.ceil(data.length/8),'moreStories')+(!data.length?'공개된 기록이 없습니다.':'')
 }
 function moreStories(n){$('#personList').innerHTML=personStories(a,n,$('#storyQ').value);$('#storyQ').scrollIntoView()}
 function promotion(n){st.form=n;save();history.replaceState(null,'','#person/16/'+(b||0));render()}

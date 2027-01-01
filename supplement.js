@@ -1,6 +1,6 @@
 const hasArt=i=>list(i).some(s=>s.frames.length||s.lines.some(r=>r[4][0]||r[4][1]))
 function plainArchive(e){
- return link('event/'+e.i,'<small>'+labels[e.kind]+'</small><b>'+eTitle(e.i)+'</b><span>'+count(e.i)+' / '+list(e.i).length+'편 '+icon('arrow-right')+'</span>','plainArchive')
+ return link('event/'+e.i,'<small>'+labels[e.kind]+'</small><b>'+eTitle(e.i)+'</b><span>'+icon('arrow-right')+'</span>','plainArchive')
 }
 function moreArchives(i){
  const related=E.filter(e=>e.parent===i||e.i===E[i].parent)
@@ -15,7 +15,7 @@ function episodeIndex(i){
  const html=all.map(s=>row(s,null,s.summary)).join('')
  if(!['is','ra','extra','guide'].includes(E[i].kind))return head('EPISODES','에피소드')+html
  const tags=[...new Set(all.map(s=>s.tag))]
- return head(all.length+' FILES','수록 기록')+`<section class="entryIndex"><input type="search" aria-label="기록 검색" placeholder="제목, 대사 검색" oninput="filterEntries(this)"><div class="switches">${['전체',...tags].map((t,n)=>btn('filterEntries(this,'+n+')',esc(t)+' '+(n?all.filter(s=>s.tag===t).length:all.length),n?'':'on')).join('')}</div><div class="entryRows">${html}</div></section>`
+ return head('','수록 기록')+`<section class="entryIndex"><input type="search" aria-label="기록 검색" placeholder="제목, 대사 검색" oninput="filterEntries(this)"><div class="switches">${['전체',...tags].map((t,n)=>btn('filterEntries(this,'+n+')',esc(t),n?'':'on')).join('')}</div><div class="entryRows">${html}</div></section>`
 }
 function filterEntries(el,n){
  const root=el.closest('.entryIndex'),all=list(a),buttons=[...root.querySelectorAll('button')]

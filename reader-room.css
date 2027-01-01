@@ -76,8 +76,6 @@ body[data-view=read] #page .dialogue footer button{border-radius:50px;background
 body[data-view=read] #page .dialogue footer button.primary{padding:8px 20px;background:var(--page-btn);color:var(--page-on);border-radius:50px;max-width:16em}
 body[data-view=read] #page .dialogue footer button svg{fill:none;width:18px}
 .dialogue footer button:disabled{opacity:.38;cursor:default}
-.dialogue .sceneIndex{color:var(--page-sub);font-size:.85rem;font-variant-numeric:tabular-nums;margin-right:10px;white-space:nowrap}
-.dialogue .sceneIndex span{padding:0 3px}
 body[data-view=read] #page .stage:has(.clipBox) .dialogue,body[data-view=read] #page .stage:has(.decision) .dialogue{grid-template-columns:minmax(0,1fr);gap:12px}
 body[data-view=read] #page .stage:has(.clipBox) .dialogue{max-height:96%}
 body[data-view=read] #page .stage:has(.clipBox,.decision) .dialogue footer{border-left:0;padding:0}
@@ -91,7 +89,6 @@ body[data-view=read] #page .stage>img.actor{height:99%}
  body[data-view=read] #page .stage>div.dialogue{grid-template-columns:minmax(0,1fr);gap:16px;margin-bottom:max(16px,env(safe-area-inset-bottom));width:calc(100% - 32px);padding:20px}
  body[data-view=read] #page .dialogue footer{border-left:0;border-top:1px solid var(--page-edge);padding:12px 0 0}
  body[data-view=read] #page .stage:has(.clipBox,.decision) .dialogue footer{padding-top:12px}
- body[data-view=read] #page .dialogue .sceneIndex{margin-right:auto}
  body[data-view=read] #page .dialogue article{min-height:66px;gap:6px}
  body[data-view=read] #page .dialogue article>button{min-width:48px}
 }
@@ -106,7 +103,6 @@ body[data-view=read] #page .stage>img.actor{height:99%}
  .readExit strong{white-space:normal;font-size:.84rem;overflow-wrap:anywhere}
  body[data-view=read] #page .stage>div.dialogue{width:calc(100% - 20px);padding:16px;margin-bottom:max(10px,env(safe-area-inset-bottom));border-radius:18px;gap:12px}
  body[data-view=read] #page .dialogue footer button.primary{padding-inline:16px;max-width:52%}
- body[data-view=read] #page .dialogue .sceneIndex{white-space:normal;min-width:0}
 }
 @media(max-width:520px){
  body[data-view=read] main .readbar .swapView span{display:none}
@@ -117,7 +113,6 @@ body[data-view=read] #page .stage>img.actor{height:99%}
  body[data-view=read] #page .stage>div.dialogue{width:calc(100% - 24px);margin-bottom:8px;padding:10px 16px;gap:12px;grid-template-columns:minmax(0,1fr) auto}
  body[data-view=read] #page .dialogue article{min-height:48px;max-height:38dvh}
  body[data-view=read] #page .dialogue footer{border:0;padding:0}
- body[data-view=read] #page .dialogue .sceneIndex{display:none}
 }
 /* Settings. The preview stays visible while the controls scroll independently. */
 html:has(dialog[open] #preferences){overflow:hidden}
@@ -172,7 +167,19 @@ body dialog:has(#preferences)>.close{position:absolute;top:14px;right:16px;float
 #typeSample[data-sample="0"] .sampleArt{display:none}
 #typeSample[data-sample="0"] .sampleLine{padding:40px 28px}
 #typeSample[data-sample="0"] .sampleLine b{font-size:max(.88em,.94rem)}
-#generalPrefs .prefRow,#generalPrefs .effectOptions{margin-bottom:16px;flex-wrap:wrap}
+#generalPrefs .prefRow{flex-wrap:wrap}
+body dialog:has(#generalPrefs:not([hidden])){width:min(548px,100% - 16px)}
+#preferences #generalPrefs{padding-block:var(--space-md)}
+#generalPrefs .prefRow{padding-block:var(--space-lg)}
+#generalPrefs .prefRow+.prefRow{border-top:1px solid var(--edge)}
+#generalPrefs .backupButtons{display:flex;gap:var(--space-sm);flex-wrap:wrap}
+#generalPrefs .backupButtons button{min-height:var(--size-hit);background:var(--wash)}
+#generalPrefs .backupButtons button:hover{background:var(--accent-bg);color:var(--accent)}
+@media(max-width:440px){
+ #generalPrefs .prefRow{align-items:stretch;flex-direction:column;gap:var(--space-sm)}
+ #generalPrefs .backupButtons button{flex:1}
+ #preferences #generalPrefs .backupRow{align-items:stretch}
+}
 #generalPrefs .backupRow{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
 #generalPrefs h3{font-size:1.08rem;margin:24px 0 12px}
 #generalPrefs input{padding:8px;max-width:100%;font-size:.88rem;background:var(--wash);border-radius:8px;display:block}

@@ -103,6 +103,7 @@ input::placeholder,textarea::placeholder{color:var(--secondary)}
 .library .tile,.library .recCard,.plainArchive,.albums a,.gallery button,.crests a,.filmList>a,.looks button,.looks a{border-radius:var(--round);overflow:hidden;background:var(--surface);color:var(--ink);border:none}
 .library .tile .coverArt{background:#223137;aspect-ratio:1.8}
 .library .poster .coverArt{aspect-ratio:1}
+.library .tiles:has(>.tile:not(.poster)) .poster .coverArt{aspect-ratio:1.8}
 .library .tile .caption,.library .recCard,.library .tile:hover .caption{background:var(--surface);color:var(--ink)}
 .library .tile footer,.plainArchive small,.filmList small,.filmList span,.filmTools span{color:var(--secondary)}
 .library .tile b{top:8px;left:8px;border:none;background:#132229d9;color:white;border-radius:5px;font-size:.74rem}

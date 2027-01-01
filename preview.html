@@ -166,10 +166,10 @@ details p{line-height:1.85;padding:22px}
 <main></main>
 <dialog aria-labelledby="chapter"><div class="top"><div><small></small><h2 id="chapter"></h2></div><button aria-label="닫기" onclick="this.closest('dialog').close()">✕</button></div><section></section></dialog>
 </template><header></header><main><div class="wrap inner" style="max-width:640px;padding-top:14vh">
-<small style="color:var(--cyan)">TERRA ARCHIVE　 /　 PERSONAL</small><h1>테라 기록 보관소</h1>
-<p id="status" role="status">개인 접속 링크 또는 QR 코드로 열어 주세요.</p>
+<small style="color:var(--cyan)">TERRA ARCHIVE</small><h1>테라 기록 보관소</h1>
+<p id="status" role="status"></p>
 <form id="unlock"><input type="password" aria-label="개인 접속 키" placeholder="개인 접속 키" required autocomplete="off"><button class="primary">열기</button></form>
-<p style="color:var(--color-muted)">명일방주 비공식 개인용 리더 · 비상업용<br>© HYPERGRYPH / YOSTAR</p>
+
 </div></main><dialog></dialog>
 <script>
 ;(async()=>{
@@ -209,7 +209,7 @@ details p{line-height:1.85;padding:22px}
   sw.controller.postMessage(raw,[channel.port2])
   if(!await ready)throw Error('access')
   localStorage.setItem(scope,secret)
-  message.textContent='시안 여는 중…'
+  message.textContent='불러오는 중…'
 
   const data=await fetch('pack/preview.bin',{cache:'no-cache'})
   const bytes=new Uint8Array(await data.arrayBuffer())

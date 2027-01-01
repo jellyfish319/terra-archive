@@ -4,7 +4,7 @@ function selectCamp(i,key){
 }
 function badge(p,i){
  const [key,no,job,sub]=dossier[p]||[]
- return `<div class="idBand">${key?btn("selectCamp("+i+",'"+key+"')",pic('logo_'+key,'camp'),'campJump',camps[key]+' 인물 보기'):''}<span><small>${group(i)}${DB.cast[i].inferred?' · 화자 추정 '+DB.cast[i].evidence+'회':''}${no?'　 /　 '+no:''}</small><strong>${camps[key]||''}</strong></span>${job?'<span class="job">'+pic('sub_'+sub+'_icon')+classes[job]+'</span>':''}</div>`
+ return `<div class="idBand">${key?btn("selectCamp("+i+",'"+key+"')",pic('logo_'+key,'camp'),'campJump',camps[key]+' 인물 보기'):''}<span><small>${group(i)}${no?'　 /　 '+no:''}</small><strong>${camps[key]||''}</strong></span>${job?'<span class="job">'+pic('sub_'+sub+'_icon')+classes[job]+'</span>':''}</div>`
 }
 st.portraits??={}
 function portraitKey(i){return i===16?DB.forms[st.form]:DB.people[i]}
@@ -41,7 +41,7 @@ function timeline(g){
  const events=order.map((k,i)=>{
   const s=list(k)[0],date=dateOf(k)
   const phase=g==='sea'?seaPhases[i]:g==='near'?nearPhases[i]:null
-  const info=(!release&&phase?phase+'　·　':'')+list(k).length+'편'
+  const info=release?'':phase||''
   return `<section data-year="${date.slice(0,4)}" class="milestone"><b>${release?date:String(i+1).padStart(2,'0')}</b>${link('event/'+k,preview(k)+'<div><small>'+labels[E[k].kind]+'　/　'+(release?s.code:date)+'</small><h3>'+eTitle(k)+'</h3><em>'+info+'</em></div>'+icon('chevron-right'))}</section>`
  }).join('')
  if(!release)queueMicrotask(()=>{
@@ -65,7 +65,7 @@ function personalTime(v){
   const parent=E[e.parent]||e
   const group=linesOfStory[parent.group]?.[1]||labels[e.kind]
   const date=e.date>0?e.date:0
-  const html=`<details class="chapterLine"><summary>${preview(e.i)}<span><small>${dateOf(e.i)}　${esc(group)}</small>${eTitle(e.i)} · ${scenes.length}편</span></summary>${scenes.map(({s,n,label})=>row(s,n,label+'　'+s.lines[n][1])).join('')}</details>`
+  const html=`<details class="chapterLine"><summary>${preview(e.i)}<span><small>${dateOf(e.i)}　${esc(group)}</small>${eTitle(e.i)}</span></summary>${scenes.map(({s,n,label})=>row(s,n,label+'　'+s.lines[n][1])).join('')}</details>`
   items.push({date,html,id:e.i,scenes})
  }
  if(!items.length)return head('CHRONOLOGY','개인 연표')+'<p>공개된 장면이 없습니다.</p>'
@@ -89,7 +89,7 @@ function personalTime(v){
   section.push({...r,personal:{anchor,spoken:!!hit.direct.length}})
  }
  const orderedDates=arr=>arr.sort((a,b)=>a.order-b.order).map(dateRow).join('')
- const moments=orderedDates(milestones)+(context.length?'<h3 class="timeGroup">등장 회차의 관련 사건 · '+context.length+'</h3>'+orderedDates(context):'')
+ const moments=orderedDates(milestones)+(context.length?'<h3 class="timeGroup">등장 회차의 관련 사건</h3>'+orderedDates(context):'')
  const ordered=items.sort((a,b)=>(a.date||Infinity)-(b.date||Infinity)||a.id-b.id)
  const groups=new Map()
  for(const x of ordered){
@@ -98,7 +98,7 @@ function personalTime(v){
   groups.get(year).push(x.html)
  }
  const published=[...groups].map(([year,rows])=>'<h3 class="timeGroup">'+year+'</h3>'+rows.join('')).join('')
- return head(items.length+' STORIES','개인 연표')+(moments?`<div class="switches personOrder"><button class="on" aria-pressed="true" onclick="chronicleView(0)">작중 시점</button><button aria-pressed="false" onclick="chronicleView(1)">한국 서버 공개순</button></div><div id="moments">${moments}</div>`:'<h3>한국 서버 공개순</h3>')+'<div id="published" '+(moments?'hidden':'')+'>'+published+'</div>'
+ return head('','개인 연표')+(moments?`<div class="switches personOrder"><button class="on" aria-pressed="true" onclick="chronicleView(0)">작중 시점</button><button aria-pressed="false" onclick="chronicleView(1)">한국 서버 공개순</button></div><div id="moments">${moments}</div>`:'<h3>한국 서버 공개순</h3>')+'<div id="published" '+(moments?'hidden':'')+'>'+published+'</div>'
 }
 function chronicleView(mode){
  $('#moments').hidden=!!mode
@@ -203,7 +203,7 @@ function relations(i){
   const event=$('#peerEvent').value,q=$('#peerQ').value.trim().toLowerCase()
   pairs=shared?peerData(ss,v,event,q).map(group=>{
     const [j,stories]=group
-    return {group,j,label:'동시 등장 '+stories.length+'편',k:stories[0].num,n:stories[0].byActor.get(j).direct[0]}
+    return {group,j,label:'동시 등장',k:stories[0].num,n:stories[0].byActor.get(j).direct[0]}
   }):primary.filter(r=>[...(alias[r.j]||[r.j]),...(DB.cast[r.j]?.scoped||[]),DB.cast[r.j]?.en||'',r.label].some(t=>String(t).toLowerCase().includes(q))).map(r=>{
     if(!event)return r
     const proofs=r.proofs.filter(p=>p.k==null?event==='file':S[p.k].e===+event)
@@ -218,7 +218,7 @@ function relations(i){
   view.classList.toggle('searching',!!q)
   view.innerHTML=!rows.length?`<div class="noMatch">일치하는 인물이 없습니다.${btn('resetPeers()','필터 초기화','ghost')}</div>`:table?peerTable(rows):orbit(v,rows,shared||event?null:Object.keys(proofKinds)[active])
   $('#mapPages').innerHTML=table||max<2?'':`<button aria-label="이전 인물" onclick="peerPage(${page-1})" ${page===0?'disabled':''}>${icon('arrow-left')}</button><span>${page+1} / ${max}</span><button aria-label="다음 인물" onclick="peerPage(${page+1})" ${page===max-1?'disabled':''}>${icon('arrow-right')}</button>`
-  $('#peerCount').textContent=pairs.length+'명'
+
   document.querySelectorAll('.networkModes button').forEach((el,i)=>el.setAttribute('aria-pressed',String(i===Number(table))))
   if(!rows.length){view.onkeydown=null;memo();return}
   if(!table)alignNetwork(view)
@@ -277,9 +277,9 @@ function relations(i){
   const initial=(buckets[state.mode]?.length||(state.mode===-1&&ss.length))?state.mode:active
   drawNetwork(initial,true)
  })
- const toggle=buckets.map((arr,k)=>arr.length?`<button data-shared="${k}" onclick="drawNetwork(${k})">${Object.values(proofKinds)[k]} <span>${arr.length}</span></button>`:'').join('')+(ss.length?'<button data-shared="-1" onclick="drawNetwork(-1)">동시 등장</button>':'')
+ const toggle=buckets.map((arr,k)=>arr.length?`<button data-shared="${k}" onclick="drawNetwork(${k})">${Object.values(proofKinds)[k]}</button>`:'').join('')+(ss.length?'<button data-shared="-1" onclick="drawNetwork(-1)">동시 등장</button>':'')
  return `<div class="networkView"><div class="networkHeader"><div class="switches" id="networkToggle" role="group" aria-label="관계 분류">${toggle}</div>
- <div class="networkTools">${filter}<span id="peerCount" aria-live="polite"></span><div id="mapPages"></div>
+ <div class="networkTools">${filter}<div id="mapPages"></div>
  <div class="networkModes" role="group" aria-label="관계 표시 방식"><button onclick="setPeerMode(false)" aria-label="그래프" title="그래프">${icon('network')}<span>그래프</span></button><button onclick="setPeerMode(true)" aria-label="목록" title="목록">${shellIcon('M4 6h2m4 0h10M4 12h2m4 0h10M4 18h2m4 0h10')}<span>목록</span></button></div></div></div><div id="networkMap"></div></div>`
 }
 
@@ -293,11 +293,11 @@ function peerData(ss,v,event,q){
  return [...map].sort((x,y)=>y[1].length-x[1].length)
 }
 function peerRows(rows){
- return rows.map(([j,stories])=>`<details class="peer"><summary>${face(j)}<b>${names[j]}</b><em>${stories.length}편</em>${icon('chevron-down')}</summary>${link('rel/'+j,'관계도 ↗','back')}${link('person/'+j,'인물 도감 ↗','back')}${[...new Set(stories.map(s=>s.e))].map(k=>'<div class="proof"><strong>'+eTitle(k)+'</strong>'+stories.filter(s=>s.e===k).map(s=>link('read/'+s.num+'/'+s.byActor.get(j).direct[0],s.code+' '+s.tag)).join('')+'</div>').join('')}</details>`).join('')
+ return rows.map(([j,stories])=>`<details class="peer"><summary>${face(j)}<b>${names[j]}</b>${icon('chevron-down')}</summary>${link('rel/'+j,'관계도 ↗','back')}${link('person/'+j,'인물 도감 ↗','back')}${[...new Set(stories.map(s=>s.e))].map(k=>'<div class="proof"><strong>'+eTitle(k)+'</strong>'+stories.filter(s=>s.e===k).map(s=>link('read/'+s.num+'/'+s.byActor.get(j).direct[0],s.code+' '+s.tag)).join('')+'</div>').join('')}</details>`).join('')
 }
 function shelfOverview(){
- const done=S.filter(s=>st.done[s.id])
- return head('MY LIBRARY','내 서재')+`<div class="stats">${link('library/later','읽을 목록 · '+st.later.length+' ↗')}<span>완독 ${done.length} / ${S.length}편</span><span>책갈피 ${Object.keys(st.marks).length}개</span></div>`
+
+ return head('','내 서재')+link('library/later','읽을 목록 ↗','back')
 }
 const stageOn=()=>st.mode&&(cur.rich??E[cur.e].rich)
 const choiceAt=n=>st.choices[mark(cur,n)]??cur.lines[n]?.[5]?.options?.[0]?.[0]
@@ -365,7 +365,7 @@ function draw(){
   const player=filmAt(s,n),after=s.videos?.some(v=>v[0]===n&&v[2]==='after')
   return (after?'':player)+(insertCG?pic(img,'cg'):'')+`<article ${scene?'data-scroll-region aria-live="polite"':''} id="l${n}" class="${decision?'decision':w?'spoken':'narr'}${joined?' joined':''}">${portrait}<div>${body}</div>${btn('note('+n+')',icon('bookmark'),mark(s,n) in st.marks?'gold':'','문장 저장')}</article>`+(after?player:'')
  }
- $('#page').innerHTML=stageOn()?`${sceneArtwork(r)}<div class="dialogue" data-scroll-region>${para(r,line)}${sceneFoot(end)}</div></div>`:`<div class="paper"><div class="chapterHero${E[s.e].kind==='record'?' personalHero':''}" style="--chapter:${covers[s.e]?'url('+covers[s.e]+'.webp)':'none'}"><small>${esc(titles[s.e])}</small><h1>${esc(s.title)}</h1><span>${esc(s.code)}　${esc(s.tag)}　 /　약 ${s.minutes}분</span></div>${s.lines.map(para).join('')}${end}</div>`
+ $('#page').innerHTML=stageOn()?`${sceneArtwork(r)}<div class="dialogue" data-scroll-region>${para(r,line)}${sceneFoot(end)}</div></div>`:`<div class="paper"><div class="chapterHero${E[s.e].kind==='record'?' personalHero':''}" style="--chapter:${covers[s.e]?'url('+covers[s.e]+'.webp)':'none'}"><small>${esc(titles[s.e])}</small><h1>${esc(s.title)}</h1><span>${esc(s.code)}　${esc(s.tag)}</span></div>${s.lines.map(para).join('')}${end}</div>`
  if(!stageOn())prepareChapters()
  mountFilms()
 }

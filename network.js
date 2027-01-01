@@ -177,7 +177,7 @@ const Atlas=(()=>{
   <select id="edges23" aria-label="연결 종류"><option value="">모든 관계</option>${Object.entries(proofKinds).map(([k,t])=>`<option value="${k}">${t}</option>`).join('')}</select>
   <button type="button" class="clanSelect" id="clan24" aria-haspopup="dialog"><i></i><span>모든 진영</span>${icon('chevron-down')}</button>
   <label><input type="checkbox" id="solos23">연결 없는 인물 포함</label></div>
-  <div class="atlasSplit"><section class="mapStage"><div class="mapCaption"><b id="atlasCount"></b><div id="mapKey"></div></div>
+  <div class="atlasSplit"><section class="mapStage"><div class="mapCaption"><div id="mapKey"></div></div>
   <canvas tabindex="0" id="graphCanvas" aria-label="전체 인물 그래프. 방향키로 이동, 더하기와 빼기로 확대 및 축소, 홈 키로 초기화"></canvas>
   <div id="mapStatus" role="status">관계 배치 중…</div>
   <div class="mapControls"><output id="zoom24"></output>${btn('','＋','','확대')}${btn('','−','','축소')}${btn('',shellIcon('M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6M8 8h8v8H8Z'),'','화면 맞춤')}</div></section>
@@ -205,7 +205,7 @@ const Atlas=(()=>{
    selected=n;focus=n.id
    near=new Set(n.links.filter(match).map(e=>other(e,n)))
    const dest=n.guest?(near.size?relationURL(n.links.find(match)):null):'rel/'+n.id
-   $('#inspect23').innerHTML=`<div>${face(n.id)}<div><b>${esc(n.name)}</b>${factionTag(n.camp)}<small>${near.size}명과 연결</small></div></div>`+
+   $('#inspect23').innerHTML=`<div>${face(n.id)}<div><b>${esc(n.name)}</b>${factionTag(n.camp)}</div></div>`+
     (near.size?link(dest,(n.guest?'관계 근거 보기':'인물 관계도 보기')+icon('arrow-right'),'toLocal'):n.guest?'':link('person/'+n.id,'인물 도감 열기 ↗'))
    indexLimit=50;index();draw()
   }
@@ -220,13 +220,13 @@ const Atlas=(()=>{
    let list
    if(term||clan.value){
     results=shown.filter(n=>(!clan.value||(n.camp||'none')===clan.value)&&n.q.includes(term)).sort((a,b)=>Number(b.name.toLowerCase()===term)-Number(a.name.toLowerCase()===term))
-    list=results.map(n=>[n,nationName(n.camp)+' · '+count(n)+'명'])
+    list=results.map(n=>[n,nationName(n.camp)])
    }else{
     list=selected.links.filter(match).map(e=>[other(e,selected),describe(e),e])
     results=list.map(([n])=>n)
    }
    const scroll=more?el.scrollTop:0
-   el.innerHTML='<h3>'+(term||clan.value?'검색 결과 '+list.length:'연결 인물')+'</h3>'+list.slice(0,indexLimit).map(([n,label,e],i)=>
+   el.innerHTML='<h3>'+(term||clan.value?'검색 결과':'연결 인물')+'</h3>'+list.slice(0,indexLimit).map(([n,label,e],i)=>
     `<div><button data-idx="${i}" aria-pressed="${selected===n}"><i aria-hidden="true" title="${esc(nationName(n.camp))}" style="${portraitStyle(n.id)}"></i><b>${esc(n.name)}</b><small>${esc(label)}</small></button>${e?link(relationURL(e),'<span>근거</span>'+icon('chevron-right'),'toLocal'):''}</div>`).join('')+
     (!list.length?'<p>일치하는 인물이 없습니다.</p>':list.length>indexLimit?'<button id="more23">더 보기</button>':'')
    el.scrollTop=scroll
@@ -240,7 +240,7 @@ const Atlas=(()=>{
    edges=m.edges.filter(match)
    shown=m.all.filter(n=>includeSolo||n.links.some(match))
    active=new Set(shown)
-   $('#atlasCount').textContent=shown.length.toLocaleString('ko')+'명　·　'+edges.length.toLocaleString('ko')+'쌍'
+
    const totals=new Map()
    for(const n of shown)totals.set(n.camp,(totals.get(n.camp)||0)+1)
    const top=[...totals].filter(([k])=>k).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([k])=>k)
@@ -261,8 +261,8 @@ const Atlas=(()=>{
    const totals=new Map()
    for(const n of shown)totals.set(n.camp,(totals.get(n.camp)||0)+1)
    const keys=[...totals.keys()].sort((a,b)=>totals.get(b)-totals.get(a)||nationName(a).localeCompare(nationName(b),'ko'))
-   const option=(k,label,count)=>`<button type="button" data-camp="${k}" aria-pressed="${k===clan.value}">${label}<small>${count}</small></button>`
-   openBox('<h2 id="campHead">진영별 보기</h2><div class="campPicker">'+option('','모든 진영',shown.length)+keys.map(k=>option(k||'none',factionTag(k),totals.get(k))).join('')+'</div>')
+   const option=(k,label)=>`<button type="button" data-camp="${k}" aria-pressed="${k===clan.value}">${label}</button>`
+   openBox('<h2 id="campHead">진영별 보기</h2><div class="campPicker">'+option('','모든 진영')+keys.map(k=>option(k||'none',factionTag(k))).join('')+'</div>')
    dlg.querySelector('.campPicker').onclick=e=>{
     const item=e.target.closest('button')
     if(!item)return

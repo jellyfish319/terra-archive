@@ -6,7 +6,7 @@ function folioHeader(logo){
  return `<aside class="sideIndex">${logo}<nav aria-label="주 메뉴" data-scroll-region>${navHTML}
  ${link('cinema',icon('play')+'<span>스토리 영상</span>',route==='cinema'?'on':'')}
  ${link('library/later',icon('notebook-pen')+'<span>읽을 목록</span>')}</nav>
- <div class="indexFoot">${link('library/all',icon('library')+'한국어 스토리 · '+S.length.toLocaleString('ko')+'편')}</div></aside>
+ </aside>
  <div class="topIndex">${logo}
  <form class="siteSearch" role="search" onsubmit="event.preventDefault();query=this.elements.term.value.trim();go('find')">
  <input type="search" name="term" aria-label="통합 검색" placeholder="스토리, 인물, 대사 검색" value="${route==='find'?esc(query):''}">
@@ -65,10 +65,10 @@ function showRoster(page=0,reset=false){
  roster.camp=select.value
  document.querySelectorAll('.roster .switches button').forEach((e,i)=>{e.classList.toggle('on',i===roster.mode);e.setAttribute('aria-pressed',String(i===roster.mode))})
  const q=roster.q.trim().toLowerCase()
- const ids=cast.filter(i=>(roster.mode===3?st.fav.includes(i):group(i)===['오퍼레이터','NPC','임시 모집'][roster.mode])&&(!roster.camp||dossier[DB.people[i]]?.[0]===roster.camp)&&[names[i],DB.cast[i].en,...alias[i]].some(n=>String(n||'').toLowerCase().includes(q))).sort((a,b)=>names[a].localeCompare(names[b],'ko'))
+ const ids=cast.filter(i=>(roster.mode===3?st.fav.includes(i):group(i)===['오퍼레이터','NPC','임시 모집'][roster.mode])&&(!roster.camp||dossier[DB.people[i]]?.[0]===roster.camp)&&[names[i],DB.cast[i].en,...alias[i],...(DB.cast[i].scoped||[])].some(n=>String(n||'').toLowerCase().includes(q))).sort((a,b)=>names[a].localeCompare(names[b],'ko'))
  const pages=Math.ceil(ids.length/36)
  roster.page=Math.max(0,Math.min(page,pages-1))
- $('#rosterResults').innerHTML='<p aria-live="polite">'+(ids.length?ids.length+'명':roster.mode===3&&!st.fav.length?'즐겨찾기에 추가한 인물이 없습니다.':'일치하는 인물이 없습니다.')+'</p><div class="tileGrid">'+ids.slice(roster.page*36,roster.page*36+36).map(directoryCard).join('')+'</div>'+paginate(roster.page,pages,'rosterPage')
+ $('#rosterResults').innerHTML='<p aria-live="polite">'+(ids.length?'':roster.mode===3&&!st.fav.length?'즐겨찾기에 추가한 인물이 없습니다.':'일치하는 인물이 없습니다.')+'</p><div class="tileGrid">'+ids.slice(roster.page*36,roster.page*36+36).map(directoryCard).join('')+'</div>'+paginate(roster.page,pages,'rosterPage')
 }
 function rosterPage(page){showRoster(page);window.scrollTo(0,0)}
 function readingContents(s){

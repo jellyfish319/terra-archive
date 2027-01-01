@@ -7,7 +7,7 @@ const who=(n,s,j)=>s?.speaking&&Object.hasOwn(s.speaking,j)?s.speaking[j]:
 const art=(i,v=1)=>DB.cast[i].npc?(DB.cast[i].portrait||DB.people[i]):DB.people[i]+'_'+v,icon=n=>icons[n]||'',pic=(n,c='')=>`<img class="${c}" loading="${c==='cg'||c==='lazy'?'lazy':'eager'}" src="${n}.webp" alt="">`
 const link=(url,t,c='')=>`<a class="${c}" href="#${url}">${t}</a>`
 const btn=(doit,t,c='',label='')=>`<button class="${c}" onclick="${doit}" ${label?'aria-label="'+label+'" title="'+label+'"':''}>${t}</button>`
-const head=(en,t)=>`<div class="heading"><h2>${t}</h2><small>${en}</small></div>`
+const head=(_,title)=>`<div class="heading"><h2>${title}</h2></div>`
 function loadLibrary(raw){
  const data=JSON.parse(raw)
  if(!data||typeof data!=='object'||Array.isArray(data))throw Error('library')
@@ -47,16 +47,9 @@ const mark=(s,n)=>s.id+':'+n
 let route,a,b,cur,line=0,query='',timer
 function go(path){if(location.hash=='#'+path)render();else location.hash=path}
 function openBox(t){dlg.innerHTML=btn('dlg.close()',icon('x'),'close','닫기')+t;dlg.showModal();}
-function transitions(enabled,force=false){
- st.quiet=!enabled
- st.forceMotion=enabled&&force
- TerminalUI.configure(st)
- save()
-}
+delete st.quiet
+delete st.forceMotion
 function backup(){let a=document.createElement('a');a.download='terra.json';a.href=URL.createObjectURL(new Blob([JSON.stringify(st)]));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500)}
-function previewMotion(){
- $('#effectSample').innerHTML='<i></i><i></i><i></i><i></i>'
-}
 async function restore(el){try{let raw=await el.files[0].text(),x=JSON.parse(raw);loadLibrary(raw);if(x.portraits)for(let k of Object.values(x.portraits))if(!/^char_[a-z0-9_+-]+$/i.test(k))throw Error();if(!x.pos||!x.marks||!x.done||!Array.isArray(x.fav))throw Error();if(confirm('현재 읽기 기록과 메모를 바꿀까요?')){localStorage.terra=JSON.stringify(x);location.reload()}}catch{alert('기록 파일을 확인해 주세요.')}}
 const shellIcon=path=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`
 const dayIcon=shellIcon('M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0')
@@ -75,7 +68,7 @@ function bar(){
 function faceSource(i){
  if(typeof i==='string')return guestSprites.has(i)?'castface/'+costumeKey(guestSprites.get(i)):''
  const {npc,focus}=DB.cast[i]
- return focus?art(i):npc?'npc_'+DB.people[i].split('/').at(-1):'face_'+DB.people[i]
+ return focus?art(i):npc?'npc_'+art(i).split('/').at(-1):'face_'+DB.people[i]
 }
 function face(i){
  if(typeof i==='string')return guestSprites.has(i)?spriteFace(costumeKey(guestSprites.get(i))):'<span class="face guestFace" aria-label="초상 미확인" role="img"></span>'
@@ -87,9 +80,9 @@ function face(i){
  }
  return '<span class="face '+(npc?'npcFace':'opFace')+'" style="'+style+'"></span>'
 }
-function row(s,n=null,desc=''){let l=n==null?'':'/'+n;return link('read/'+idx(s)+l,`<b>${s.code}</b><div>${esc(s.title)} <em>${esc(s.tag)}</em>${desc?'<p>'+esc(desc)+'</p>':''}</div><em>${st.done[s.id]?'완독':s.id in st.pos?'읽는 중':s.minutes+'분'}</em>${icon('chevron-right')}`,'row')}
+function row(s,n=null,desc=''){let l=n==null?'':'/'+n;return link('read/'+idx(s)+l,`<b>${s.code}</b><div>${esc(s.title)} <em>${esc(s.tag)}</em>${desc?'<p>'+esc(desc)+'</p>':''}</div><em>${st.done[s.id]?'완독':s.id in st.pos?'읽는 중':''}</em>${icon('chevron-right')}`,'row')}
 function fav(i){st.fav=st.fav.includes(i)?st.fav.filter(x=>x!==i):[...st.fav,i];save();render()}
-function shelf(){return shelfOverview()+head('BOOKMARKS','북마크와 메모')+(Object.entries(st.marks).map(([key,m])=>{let [id,n]=key.split(':'),s=S.find(s=>s.id===id);return s?row(s,+n,m||s.lines[n]?.[1]):''}).join('')||'본문 오른쪽 책갈피를 눌러 문장과 메모를 저장하세요.')+head('FAVORITES','즐겨찾는 인물')+st.fav.filter(i=>names[i]).map(i=>link('person/'+Number(i),face(i)+names[i],'back')).join('')+head('HISTORY','읽은 기록')+([...new Set([...st.history,...Object.keys(st.pos).reverse()])].map(id=>byId.get(id)).filter(Boolean).map(s=>row(s)).join('')||'아직 읽은 이야기가 없습니다.')}
+function shelf(){return shelfOverview()+head('BOOKMARKS','북마크와 메모')+(Object.entries(st.marks).map(([key,m])=>{let [id,n]=key.split(':'),s=S.find(s=>s.id===id);return s?row(s,+n,m||s.lines[n]?.[1]):''}).join('')||'저장한 문장이 없습니다.')+head('FAVORITES','즐겨찾는 인물')+st.fav.filter(i=>names[i]).map(i=>link('person/'+Number(i),face(i)+names[i],'back')).join('')+head('HISTORY','읽은 기록')+([...new Set([...st.history,...Object.keys(st.pos).reverse()])].map(id=>byId.get(id)).filter(Boolean).map(s=>row(s)).join('')||'아직 읽은 이야기가 없습니다.')}
 function contextInfo(){
  const ids=[...cur.byActor.keys()]
  openBox(head(cur.code,'장면 정보')+'<p>'+titles[cur.e]+' · '+esc(cur.title)+'</p><p>'+esc(cur.summary)+'</p>'+(hasArt(cur.e)?link('gallery/'+cur.e,'갤러리 ↗','back'):'')+ids.map(i=>link('person/'+i,face(i)+names[i],'back')).join('')+head('CONTENTS','목차')+list(cur.e).map(s=>row(s)).join(''))

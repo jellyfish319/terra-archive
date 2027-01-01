@@ -36,7 +36,7 @@ function sourceUrl(url){
 function proofCard(proofs){
  const r=proofs[0]
  return `<div class="proofText"><small>${proofKinds[r.kind]}</small> ${esc(r.note)}
- ${btn('viewProofs()', '근거 '+proofs.length+'건 ↗','proofOpen')}</div>`
+ ${btn('viewProofs()', '근거 보기 ↗','proofOpen')}</div>`
 }
 function showProofs(proofs){
  const first=proofs[0],file=fileProof(first)
@@ -66,7 +66,7 @@ function dateRow(r){
 }
 function personalDates(i){
  const matches=dated.filter(r=>S[r.k].byActor.has(i))
- return matches.length?'<details class="dates"><summary>등장 에피소드의 사건 · '+matches.length+'</summary>'+matches.map(dateRow).join('')+'</details>':''
+ return matches.length?'<details class="dates"><summary>등장 에피소드의 사건</summary>'+matches.map(dateRow).join('')+'</details>':''
 }
 function terraTime(id){
  const opts=(values)=>[...new Set(values)].map(x=>`<option>${esc(x)}</option>`).join('')
@@ -74,7 +74,7 @@ function terraTime(id){
   const g=$('#dateGroup').value,branch=$('#branch').value,level=$('#certainty').value,q=$('#dateQ').value.trim().toLowerCase()
   const rows=dated.filter(r=>(!g||(g.startsWith('@')?r.e===+g.slice(1):routes[g].includes(r.e)))&&(!branch||r.branch===branch)&&(!level||r.certainty===level)&&[titles[r.e],r.title,r.note,r.when].join(' ').toLowerCase().includes(q))
   window.dateFlip=(p,jump=true)=>{
-   $('#dates').innerHTML=head(rows.length+' EVENTS','테라 연표')+(rows.slice(20*p,20*p+20).map(dateRow).join('')||'<p>검색 결과가 없습니다.</p>')+paginate(p,Math.ceil(rows.length/20),'dateFlip')
+   $('#dates').innerHTML=head('','테라 연표')+(rows.slice(20*p,20*p+20).map(dateRow).join('')||'<p>검색 결과가 없습니다.</p>')+paginate(p,Math.ceil(rows.length/20),'dateFlip')
    if(jump)window.scrollTo(0,0)
   }
   dateFlip(0,false)
@@ -100,15 +100,15 @@ function factions(key){
     el.hidden=!el.querySelector('a:not([hidden])')
    })
   }
-  return head(factionsList.length+' FACTIONS','진영 도감')+'<input type="search" placeholder="진영, 오퍼레이터 검색" aria-label="진영 검색" id="campQ" oninput="filterCamp()">'+
-  ['국가 · 주요 세력','조직','팀'].map((title,n)=>`<div class="campBlock"><h3>${title}</h3><div class="crests">${factionsList.filter(g=>g.level===n).map(g=>`<a href="#world/${g.key}" data-terms="${esc([g.name,g.en,...g.ids.flatMap(i=>alias[i])].join(' ').toLowerCase())}">${pic('logo_'+g.key,'lazy')}<div><small>${esc(g.en)}</small><b>${esc(g.name)}</b></div><em>${g.ids.length}</em></a>`).join('')}</div></div>`).join('')
+  return head('','진영 도감')+'<input type="search" placeholder="진영, 오퍼레이터 검색" aria-label="진영 검색" id="campQ" oninput="filterCamp()">'+
+  ['국가 · 주요 세력','조직','팀'].map((title,n)=>`<div class="campBlock"><h3>${title}</h3><div class="crests">${factionsList.filter(g=>g.level===n).map(g=>`<a href="#world/${g.key}" data-terms="${esc([g.name,g.en,...g.ids.flatMap(i=>alias[i])].join(' ').toLowerCase())}">${pic('logo_'+g.key,'lazy')}<div><small>${esc(g.en)}</small><b>${esc(g.name)}</b></div></a>`).join('')}</div></div>`).join('')
  }
  const members=new Set(cur.ids.map(identity)),groups=new Set(cur.ids.flatMap(i=>DB.cast[i].camps))
  const titles=E.filter(e=>e.kind!=='record').map(e=>[e.i,list(e.i).filter(s=>[...s.speakers].some(i=>members.has(i)))]).filter(([,ss])=>ss.length).sort((x,y)=>y[1].length-x[1].length)
  return link('world','← 진영 도감','back')+`<div class="campTitle">${pic('logo_'+key)}<div><small>${esc(cur.en)}</small><h1>${cur.name}</h1></div></div>
  <div class="switches">${[...groups].filter(k=>k!==key).map(k=>link('world/'+k,esc(DB.teamTable[k][0]))).join('')}</div>`+
- head(cur.ids.length+' OPERATORS','소속 오퍼레이터')+'<div class="members">'+cur.ids.map(i=>link('person/'+i,face(i)+esc(names[i]))).join('')+'</div>'+
- head(titles.length+' STORIES','소속 인물 등장 스토리')+titles.map(([i,ss])=>`<details class="chapterLine"><summary>${preview(i)}${eTitle(i)} · ${ss.length}편</summary>${link('event/'+i,'스토리 보기 ↗','back')}${ss.map(s=>{
+ head('','소속 오퍼레이터')+'<div class="members">'+cur.ids.map(i=>link('person/'+i,face(i)+esc(names[i]))).join('')+'</div>'+
+ head('','소속 인물 등장 스토리')+titles.map(([i,ss])=>`<details class="chapterLine"><summary>${preview(i)}${eTitle(i)}</summary>${link('event/'+i,'스토리 보기 ↗','back')}${ss.map(s=>{
   const actors=[...s.speakers].filter(j=>members.has(j))
   return row(s,s.byActor.get(actors[0]).direct[0],actors.map(j=>names[j]).join(' · '))
  }).join('')}</details>`).join('')
@@ -144,16 +144,16 @@ function gallery(id){
   }
   queueMicrotask(()=>{if($('#scenes'))showSet(sets.findIndex(rows=>rows.length))})
   return link('gallery',icon('arrow-left')+' 전체 앨범','back')+head('SCENES',eTitle(id))+link('event/'+id,'스토리 보기 ↗','back')+
-  '<div class="switches" id="sceneKinds">'+sets.map((arr,i)=>btn('showSet('+i+')',labels[i]+' '+arr.length)).join('')+'</div><div id="scenes"></div>'
+  '<div class="switches" id="sceneKinds">'+sets.map((arr,i)=>btn('showSet('+i+')',labels[i])).join('')+'</div><div id="scenes"></div>'
  }
  window.albumFlip=p=>{showAlbums(p);$('#albumSelect').scrollIntoView()}
  window.showAlbums=(p=0)=>{
   albumType=$('#albumSelect').value;albumPage=p;albumQ=$('#albumQ').value
   const q=albumQ.toLowerCase().trim()
   const items=E.filter(e=>hasArt(e.i)&&(!albumType||albumType===e.kind)&&(e.title+' '+(names[e.owner]||'')+' '+list(e.i).map(s=>s.code+' '+s.title).join(' ')).toLowerCase().includes(q)).sort((x,y)=>Number(x.kind==='record')-Number(y.kind==='record')||byRelease(x,y))
-  $('#albumGrid').innerHTML=head(items.length+' ALBUMS','스토리별 앨범')+'<div class="albums">'+items.slice(12*p,12*p+12).map(e=>{
+  $('#albumGrid').innerHTML=head('','스토리별 앨범')+'<div class="albums">'+items.slice(12*p,12*p+12).map(e=>{
    const [cg,bg]=album(e.i),cover=cg[0]?.[0]||bg.find(([k])=>!k.includes('black'))?.[0]||covers[e.i]||album(e.i)[2][0]?.[0]||bg[0]?.[0]
-   return link('gallery/'+e.i,pic(cover,'lazy')+'<span class="frameCount" aria-label="이미지 '+(cg.length+bg.length+album(e.i)[2].length)+'장">'+icon('images')+(cg.length+bg.length+album(e.i)[2].length)+'</span><b>'+eTitle(e.i)+'</b><small>'+esc(names[e.owner]||labels[e.kind])+'</small>')
+   return link('gallery/'+e.i,pic(cover,'lazy')+'<b>'+eTitle(e.i)+'</b><small>'+esc(names[e.owner]||labels[e.kind])+'</small>')
   }).join('')+'</div>'+paginate(p,Math.ceil(items.length/12),'albumFlip')
  }
  queueMicrotask(()=>{if($('#albumSelect'))showAlbums(albumPage)})
@@ -167,7 +167,7 @@ let searchMode=0
 function search(){
  query=$('#q').value
  const q=query.trim().toLowerCase(),results=$('#results')
- if(!q){results.innerHTML='<p>인물, 이야기 제목, 장면 코드 또는 대사를 입력하세요.</p>';return}
+ if(!q){results.innerHTML='<p></p>';return}
  const sets=searchModes.map(()=>[])
  const has=t=>String(t).toLowerCase().includes(q)
  for(const f of factionsList)if(has(f.name+' '+f.en))sets[0].push(()=>link('world/'+f.key,pic('logo_'+f.key,'camp')+f.name,'back'))
@@ -193,7 +193,7 @@ function search(){
   s.lines.forEach(([w,t],n)=>{if(has(w+' '+t))sets[4].push(()=>row(s,n,w+'　'+t))})
  }
  if(!sets.some(r=>r.length)){results.innerHTML='<p>검색 결과가 없습니다.</p>';return}
- results.innerHTML='<div class="switches searchModes">'+sets.map((rows,i)=>btn('searchTab('+i+')',searchModes[i]+' '+rows.length)).join('')+'</div><div id="found"></div>'
+ results.innerHTML='<div class="switches searchModes">'+sets.map((rows,i)=>btn('searchTab('+i+')',searchModes[i])).join('')+'</div><div id="found"></div>'
  window.searchTab=i=>{searchMode=i;document.querySelectorAll('.searchModes button').forEach((el,k)=>{el.disabled=!sets[k].length;el.classList.toggle('on',i===k)});searchPage(0)}
  window.searchPage=p=>{
   const rows=sets[searchMode]
@@ -205,7 +205,7 @@ function search(){
 let updateStatus='설치본 확인 중',updating=false
 const nativeHost=window.chrome?.webview
 function updatePanel(){
- return `<p>${E.length}개 묶음　·　인물 ${names.length}명　·　사건 ${dated.length}건</p>${nativeHost?'<p id="updateStatus" role="status">'+esc(updateStatus)+'</p>'+'<p>자료 갱신　<kbd>Ctrl + U</kbd></p>':'<p>Windows 앱에서 자료를 갱신할 수 있습니다.</p>'}<hr>`
+ return nativeHost?'<div class="prefRow"><strong>자료 갱신</strong><kbd>Ctrl + U</kbd></div><p id="updateStatus" role="status">'+(updating?esc(updateStatus):'')+'</p>':''
 }
 if(nativeHost){
  nativeHost.addEventListener('message',({data})=>{

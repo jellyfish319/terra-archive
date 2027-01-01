@@ -3,19 +3,9 @@ const TerminalUI = (()=>{
  const root=document.documentElement
  root.dataset.skin='day'
  try{if(localStorage.terraSkin==='night')root.dataset.skin='night'}catch{}
- const reduce=matchMedia('(prefers-reduced-motion: reduce)')
- const enabled=()=>!root.classList.contains('quiet')&&(!reduce.matches||root.classList.contains('forceMotion'))
- function configure(pref){
-  root.classList.toggle('quiet',!!pref.quiet)
-  root.classList.toggle('forceMotion',!!pref.forceMotion&&!pref.quiet)
-  const preview=document.getElementById('previewMotion')
-  if(preview)preview.disabled=!enabled()
- }
- try{configure(JSON.parse(localStorage.terra||'{}'))}catch{}
- reduce.addEventListener('change',()=>{
-  const preview=document.getElementById('previewMotion')
-  if(preview)preview.disabled=!enabled()
- })
+ // Use the same transition policy at boot and after restoring an old library.
+ root.classList.add('forceMotion')
+ const enabled=()=>true
  async function cover(el){
   const img=el?.querySelector('.coverImage')
   if(!img)return
@@ -91,5 +81,5 @@ const TerminalUI = (()=>{
   mark.addEventListener('animationcancel',remove,{once:true})
   setTimeout(remove,450)
  },true)
- return {boot,cancelBoot,illustration,cover,configure,enabled}
+ return {boot,cancelBoot,illustration,cover,enabled}
 })()

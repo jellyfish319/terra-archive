@@ -38,7 +38,6 @@ function readBar(s){
 function sceneFoot(end){
  const hasNext=nextLine(line+1,1)<cur.lines.length
  return `<footer>
- <span class="sceneIndex">${line+1}<span> / </span>${cur.lines.length}</span>
  <button onclick="turn(line-1)" aria-label="이전 대사" title="이전 대사" ${nextLine(line-1,-1)<0?'disabled':''}>${icon('arrow-left')}</button>
  ${hasNext?btn('turn(line+1)','다음'+icon('arrow-right'),'primary','다음 대사'):end}
  </footer>`
@@ -61,7 +60,7 @@ function optionSet(name,items,label,cls=''){
 function settings(){
  let draft={...readingPrefs(st),skin:document.documentElement.dataset.skin}
  const scene=route==='read'&&stageOn()
- const motion=st.quiet?'off':st.forceMotion?'on':'system'
+
  const palette=[[4,'기본'],[2,'백색'],[1,'세피아'],[3,'회색'],[0,'야간']]
  const sampleTabs=optionSet('sample',[[0,'소설'],[1,'장면']],'미리보기 모드')
  draft.sample=scene?1:0
@@ -79,18 +78,13 @@ function settings(){
  <div class="prefRow"><strong>줄 간격</strong>${optionSet('leading',[[1.5,'좁게'],[1.8,'보통'],[2.1,'넓게']],'줄 간격')}</div>
  </div></div>
  <div id="generalPrefs" hidden data-scroll-region>
- <div class="prefRow"><strong>보관소 테마</strong>${optionSet('skin',[['day',dayIcon+'밝게'],['night',nightIcon+'어둡게']],'보관소 테마')}</div>
- <div class="effectOptions"><label class="motionSwitch">화면 전환 효과<select id="motionSetting">
- ${[['system','기기 설정 따르기'],['on','항상 켜기'],['off','끄기']].map(([k,t])=>`<option value="${k}" ${k===motion?'selected':''}>${t}</option>`).join('')}</select></label>
- <button id="previewMotion" onclick="previewMotion()" ${TerminalUI.enabled()?'':'disabled'}>미리 보기</button></div>
- <div id="effectSample" aria-hidden="true"></div>
- <h3>기록 관리</h3><div class="backupRow">${btn('backup()','기록 내보내기')}<label>기록 복원<input type="file" accept=".json" onchange="restore(this)"></label></div>
- <h3>리소스 정보</h3>${updatePanel()}<p>한국 PC 설치본 · 대사 ${S.length}편, 삽화 및 배경<br>ArknightsAssets / kr · 장면 목록, 인사 파일, 모듈<br>비공식 개인용 자료실 · © Hypergryph / Yostar</p></div>
+ <div class="prefRow"><strong>화면 테마</strong>${optionSet('skin',[['day',dayIcon+'밝게'],['night',nightIcon+'어둡게']],'화면 테마')}</div>
+ <div class="prefRow backupRow"><strong>읽기 기록</strong><div class="backupButtons">
+ ${btn('backup()','내보내기')}<button type="button" onclick="document.getElementById('libraryImport').click()">불러오기</button>
+ <input hidden type="file" id="libraryImport" accept=".json" onchange="restore(this);this.value=''"></div></div>
+ ${updatePanel()}</div>
  <div class="prefFoot"><button id="resetReading">기본값 복원</button><button onclick="dlg.close()">취소</button><button id="applyReading">적용</button></div></div>`)
  const ui=$('#preferences'),sample=$('#typeSample'),size=$('#textSize')
- const motionSelect=$('#motionSetting')
- motionSelect.onchange=()=>TerminalUI.configure({quiet:motionSelect.value==='off',forceMotion:motionSelect.value==='on'})
- dlg.addEventListener('close',()=>TerminalUI.configure(st),{once:true})
  dlg.scrollTop=0
  function refresh(){
   applyType(sample,draft)
@@ -99,7 +93,7 @@ function settings(){
   ui.dataset.tone=draft.skin
   size.value=draft.size
   ui.querySelector('output').value=draft.size+' px'
-  $('#themeDesc').textContent=draft.theme===4?'보관소 테마와 동일':''
+  $('#themeDesc').textContent=draft.theme===4?'화면 테마와 동일':''
   for(const el of ui.querySelectorAll('[data-pref]'))el.setAttribute('aria-pressed',String(draft[el.dataset.pref])===el.dataset.value)
   for(const el of ui.querySelectorAll('[data-step]'))el.disabled=+el.dataset.step<0?draft.size<=15:draft.size>=33
  }
@@ -119,7 +113,7 @@ function settings(){
   else if(button.id==='applyReading'){
    Object.assign(st,readingPrefs(draft))
    document.documentElement.dataset.skin=localStorage.terraSkin=draft.skin
-   transitions(motionSelect.value!=='off',motionSelect.value==='on')
+   save()
    dlg.close()
    if(route==='read'&&$('#page')){
     const active=document.getElementById('l'+line)
