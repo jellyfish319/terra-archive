@@ -140,7 +140,10 @@ function relations(i){
  const deep=location.hash.split('/')[3]
  const state=saved?.owner===location.hash?saved:{}
  if(state!==saved&&route==='rel'&&deep){
-  try{state.picked=deep.startsWith('g')?decodeURIComponent(deep.slice(1)):+deep;state.mode=b}catch{}
+  try{
+   state.picked=deep.startsWith('g')?decodeURIComponent(deep.slice(1)):+deep
+   if(['아근','미오 (극동)'].includes(state.picked))state.picked=names.indexOf(state.picked)
+   state.mode=b}catch{}
  }
  let active=buckets.findIndex(arr=>arr.length),primary=[],shared=false,page=0,rows=[],pairs=[],picked=state.picked
  let table=state.table??false
@@ -323,7 +326,7 @@ function draw(){
   if(!visible(n))return ''
   const scene=stageOn(),decision=choice?.options
   const {person:i,key}=scene?{person:who(w,s,n)}:novelSpeaker(s,n)
-  const voice=w+'|'+(i??key??'')
+  const voice=w+'|'+(i??key??(/^[?？…]+$/.test(w)?n:''))
   const insertCG=!scene&&cg&&s.lines[n-1]?.[2]!==img
   const joined=!scene&&!insertCG&&!decision&&previous===voice
   previous=decision?null:voice

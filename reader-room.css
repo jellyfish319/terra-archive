@@ -24,9 +24,9 @@ body[data-view=read] main .readbar:after{bottom:0;background:var(--page-accent)}
 body[data-view=read] main .readbar :is(a,button){color:inherit;width:auto;min-height:48px;padding:0 12px;gap:10px;justify-content:center;border-radius:12px;font-size:.94rem}
 body[data-view=read] main .readbar :is(a,button):hover{background:var(--page-fill);color:var(--page-accent)}
 .readExit strong{font-weight:740;white-space:nowrap}
-.readTitle{color:var(--page-sub);padding-left:18px;border-left:1px solid var(--page-edge);text-overflow:ellipsis;white-space:nowrap;overflow:hidden;min-width:0}
-body[data-view=read] main .readbar #pct{width:auto;font-size:.84rem;color:var(--page-accent);background:var(--page-fill);border-radius:20px;margin:0;padding:4px 10px}
-.readActions{display:flex;gap:4px;margin-left:auto;align-items:center}
+.readTitle{color:var(--page-sub);padding-left:18px;border-left:1px solid var(--page-edge);white-space:normal;text-wrap:balance;overflow-wrap:anywhere;min-width:0;line-height:1.35}
+body[data-view=read] main .readbar #pct{flex:none;white-space:nowrap;width:auto;font-size:.84rem;color:var(--page-accent);background:var(--page-fill);border-radius:20px;margin:0;padding:4px 10px}
+.readActions{display:flex;flex:none;white-space:nowrap;gap:4px;margin-left:auto;align-items:center}
 body[data-view=read] main .readbar .swapView{font-weight:630;padding-inline:16px;color:var(--page-accent);background:var(--page-fill);margin-right:6px}
 body[data-view=read] main .readbar .swapView:hover{box-shadow:inset 0 0 0 1px var(--page-accent)}
 body[data-view=read] #page[data-paper] article,#typeSample .sampleLine{

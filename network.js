@@ -205,7 +205,7 @@ const Atlas=(()=>{
    selected=n;focus=n.id
    near=new Set(n.links.filter(match).map(e=>other(e,n)))
    const dest=n.guest?(near.size?relationURL(n.links.find(match)):null):'rel/'+n.id
-   $('#inspect23').innerHTML=`<div>${n.guest&&!guestSprites.has(n.id)?'':face(n.id)}<div><b>${esc(n.name)}</b>${factionTag(n.camp)}<small>${near.size}명과 연결</small></div></div>`+
+   $('#inspect23').innerHTML=`<div>${face(n.id)}<div><b>${esc(n.name)}</b>${factionTag(n.camp)}<small>${near.size}명과 연결</small></div></div>`+
     (near.size?link(dest,(n.guest?'관계 근거 보기':'인물 관계도 보기')+icon('arrow-right'),'toLocal'):n.guest?'':link('person/'+n.id,'인물 도감 열기 ↗'))
    indexLimit=50;index();draw()
   }
@@ -382,8 +382,12 @@ const Atlas=(()=>{
      loaded++
     }else{
      circle(x,y,r,paper)
-     ctx.fillStyle=ink;ctx.font='600 '+Math.round(r*.86)+'px system-ui';ctx.textAlign='center'
-     ctx.fillText(n.name[0],x,y+r*.31)
+     ctx.save()
+     ctx.translate(x,y);ctx.scale(r/16,r/16);ctx.lineWidth=1.65;ctx.strokeStyle=ink
+     ctx.beginPath();ctx.arc(0,-5,4.4,0,2*Math.PI);ctx.stroke()
+     ctx.beginPath();ctx.ellipse(0,10,9,7,0,Math.PI,2*Math.PI);ctx.stroke()
+     ctx.restore()
+
     }
     ctx.restore()
    }

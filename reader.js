@@ -46,7 +46,7 @@ function faceSource(i){
  return focus?art(i):npc?'npc_'+DB.people[i].split('/').at(-1):'face_'+DB.people[i]
 }
 function face(i){
- if(typeof i==='string')return guestSprites.has(i)?spriteFace(costumeKey(guestSprites.get(i))):'<span class="face guestFace">'+esc(i.slice(0,1))+'</span>'
+ if(typeof i==='string')return guestSprites.has(i)?spriteFace(costumeKey(guestSprites.get(i))):'<span class="face guestFace" aria-label="초상 미확인" role="img"></span>'
  const {npc,focus}=DB.cast[i],src=faceSource(i)
  let style='background-image:url('+src+'.webp)'
  if(focus){

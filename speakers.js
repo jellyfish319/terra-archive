@@ -16,7 +16,6 @@ const guestSprites=new Map(Object.entries({
  "리디아 (허니베리의 소꿉친구)": "avg_npc_004",
  "문씨 이모": "avg_npc_1641_1",
  "미나": "char_016_medic",
- "미오 (극동)": "avg_npc_1901_1~13",
  "비터 루트": "avg_npc_012",
  "살마": "avg_npc_499_1",
  "아이루 마사무네": "avg_4215_buddyc_1~1-6",
@@ -55,45 +54,80 @@ const novelSpeaker=(()=>{
   const pose=focus(r[4])
   return pose&&pose!=='char_empty'?costumeKey(pose):''
  }
- // A broadcast can leave the listener lit. Also exclude the restored script
- // whose missing actor (아근) leaves a previous speaker in the scene.
- const audioOnly=new Set(['방송','스피커 소리','통신기 소리','휴대폰에서 들리는 소리','더블린 통신기'])
- const anonymous=/^[?？…]+$|^(그|그녀|누군가|누군지 모를 사람)$|(?:남자|여자|남성|여성|여인|청년|소녀|소년|아이|노인|사내|인물|사람|목소리|낯선 자|정체불명의 자)$/
- function localRole(s,w){
-  return w==='미오'&&E[s.e].key==='act44side'||w==='구조대 대장'&&s.id==='story_mberry_1_1'||
-    w==='리디아'&&s.id==='story_glider_1_1'||w==='핀'&&s.id==='story_dagda_1_1'
- }
+ // Off-screen narration or a broadcast can leave a listener lit.
+ const audioOnly=/^(?:방송|스피커 소리|통신기 소리|휴대폰에서 들리는 소리|더블린 통신기|선택|선택지|PRTS|통신음|TV 소리|라디오|방송 소리|수화기 너머 목소리|일기)$/
+ const ambiguous=/^[?？…]+$|^(?:그|그녀|누군가|누군지 모를 사람|사람들|일동|모두|남자|여자|소년|소녀|아이|청년|노인|아버지|어머니|병사|관중)$/
+ const anonymous=/^[?？…]+$|^(그|그녀|누군가|누군지 모를 사람)$|(?:남자|여자|남성|여성|여인|청년|소녀|소년|아이|노인|사내|인물|사람|낯선 자|정체불명의 자)$/
+ const roleSprites=new Map([
+  ['story_mberry_1_1', ['구조대 대장','avg_npc_798_1']],
+  ['story_glider_1_1', ['리디아','avg_npc_004']],
+  ['story_dagda_1_1', ['핀','']]
+ ])
  function confirmed(e){
   if(events.has(e))return events.get(e)
-  const matches=new Map(),byChapter=new Map()
-  // Look in both directions, requiring a named line and a unique matching art owner.
-  // Never bind a display name such as ??? globally or merge different costume layers.
+  const matches=new Map(),byChapter=new Map(),labels=new Map()
   for(const s of list(e)){
-   const local=new Map()
+   const local=new Map(),roles=new Map()
    byChapter.set(s,local)
    s.lines.forEach((r,n)=>{
-    if(!r[0]||r[5]?.options||Array.isArray(r[5])||localRole(s,r[0]))return
-    const i=who(r[0],s,n)
-    if(i==null)return
+    const w=r[0]
+    if(!w||r[5]||audioOnly.test(w))return
     const key=costume(r)
-    if(key){register(local,key,identity(i));register(matches,key,identity(i))}
+    if(!key)return
+    const i=who(w,s,n)
+    if(i!=null){
+     register(local,key,identity(i))
+     register(matches,key,identity(i))
+    }
+    if(ambiguous.test(w)||/소리|목소리|소음|방송|통신기|일동|들$/.test(w))return
+    if(!roles.has(w))roles.set(w,new Map())
+    const counts=roles.get(w)
+    counts.set(key,(counts.get(key)||0)+1)
    })
+   labels.set(s,roles)
   }
-  const lookup=(s,key)=>byChapter.get(s)?.has(key)?byChapter.get(s).get(key):matches.get(key)
-  events.set(e,lookup)
-  return lookup
+  const data={matches,byChapter,labels}
+  events.set(e,data)
+  return data
+ }
+ function recover(s,r,w){
+  // Never guess between two active speakers. Require independent, unbranched
+  // dialogue for this exact label and costume in this chapter.
+  const roles=confirmed(s.e).labels.get(s)?.get(w)
+  if(!roles||r[5])return ''
+  const present=new Set(r[4].slice(0,2).filter(k=>k&&k!=='char_empty').map(costumeKey))
+  if(r[4].includes('char_empty')&&roles.size===1){
+   const [[key,count]]=roles
+   if(count>=2)return key
+  }
+  if(present.size){
+   const matching=[...present].filter(k=>roles.has(k))
+   return matching.length===1?matching[0]:''
+  }
+  if(roles.size!==1||/병사|멤버|오퍼레이터|용병|전사|대원|관객|기자|주민|시민|직원|경비병/.test(w))return ''
+  const [[key,count]]=roles
+  return count>=2?key:''
  }
  return (s,n)=>{
   const r=s.lines[n],w=r[0]
-  if(!w||r[5]?.options||audioOnly.has(w)||w==='아근'&&E[s.e].key==='act13mini')return {}
-  const local=localRole(s,w),person=who(w,s,n)
-  if(person!=null&&!local)return {person}
-  const key=costume(r)
+  if(!w||r[5]?.options||audioOnly.test(w))return {}
+  // In 오랜만 the siblings speak from off screen before Rockrock identifies both.
+  if(s.id==='level_act13mini_st01'&&w==='???'){
+   const reveal=[['락락 누나, 잠깐만요!','아근'],['(오빠, 여긴 너무 신기해','소백'],['(하하, 그러게. 나도 이렇게','아근']].find(([prefix])=>r[1].startsWith(prefix))
+   if(reveal)return {person:speakerIds.get(reveal[1])}
+  }
+  const role=roleSprites.get(s.id)
+  if(role&&role[0]===w)return role[1]?{key:role[1]}:{}
+  const person=who(w,s,n)
+  if(person!=null)return {person}
+  const focused=costume(r)
+  const key=focused||recover(s,r,w)
   if(!key)return {}
-  // Distinct named roles may reuse the same art. Keep their sprite without a profile link.
-  if(anonymous.test(w)&&!local&&!Object.hasOwn(s.speaking||{},n)&&key!=='avg_npc_1901_1'){
-   const owner=owners.get(artBase(key))
-   if(owner!=null&&confirmed(s.e)(s,key)===owner)return {person:owner}
+  const owner=owners.get(artBase(key))
+  if(owner!=null&&/소리$|통신기$/.test(w)&&!DB.cast[owner].npc)return {}
+  if(focused&&anonymous.test(w)&&!Object.hasOwn(s.speaking||{},n)&&key!=='avg_npc_1901_1'&&owner!=null){
+   const {byChapter,matches}=confirmed(s.e),local=byChapter.get(s)
+   if((local?.has(key)?local.get(key):matches.get(key))===owner)return {person:owner}
   }
   return {key}
  }
