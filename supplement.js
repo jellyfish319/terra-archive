@@ -33,7 +33,7 @@ const filmSources={
 const sofdec={keys:[],linked:false,busy:false,key:'',note:''}
 function receiveSofdec(data){
  Object.assign(sofdec,data,{busy:false})
- paintSofdec()
+ paintSofdec();filterFilms()
 }
 function useSofdec(event,button,action){
  if(!event.isTrusted||!nativeHost||sofdec.busy)return
@@ -65,10 +65,11 @@ function paintSofdec(){
  }
 }
 function cinema(){
- const items=films.slice().sort((a,b)=>a.s.e-b.s.e)
+ const items=films.slice().sort((a,b)=>byRelease(E[a.s.e],E[b.s.e]))
  queueMicrotask(mountFilms)
  return link('gallery',icon('arrow-left')+' 갤러리','back')+head(items.length+' SCENES','스토리 영상')+
- `<div class="usmBar" hidden></div><div class="filmTools"><button type="button" onclick="this.nextElementSibling.click()">여러 파일 연결</button><input hidden type="file" multiple accept=".mp4,.webm" onchange="batchFilms(this)"><span role="status">파일명으로 연결 · MP4 / WebM</span></div><div class="filmList">${items.map(({s,n,key})=>link('read/'+s.num+'/'+n,
+ `<div class="usmBar" hidden></div><div class="filmTools"><button type="button" onclick="this.nextElementSibling.click()">여러 파일 연결</button><input hidden type="file" multiple accept=".mp4,.webm" onchange="batchFilms(this)"><span role="status">파일명 또는 스테이지 코드 · MP4 / WebM</span></div>
+ <div class="filmFilter"><input type="search" aria-label="영상 검색" placeholder="제목, 스테이지, 파일명" oninput="filterFilms()"><select aria-label="영상 연결 상태" onchange="filterFilms()"><option value="all">전체 영상</option><option value="local">로컬 연결됨</option><option value="missing">로컬 미연결</option>${nativeHost?'<option value="usm">설치본 USM</option>':''}</select><output></output></div><p hidden class="filmEmpty">일치하는 영상이 없습니다.</p><div class="filmList">${items.map(({s,n,key})=>link('read/'+s.num+'/'+n,
  (thumb(s.e)?preview(s.e):icon('play'))+'<div><small>'+esc(s.tag==='진입 영상'?s.tag:s.code+'　'+s.tag)+'</small><b>'+esc(s.title)+'</b></div><span data-check="'+key+'">'+esc(key.split('/').pop())+'</span>'+icon('chevron-right'))).join('')}</div>`
 }
 function filmAt(s,n){
@@ -84,12 +85,12 @@ async function filmDB(mode,key,file){
   const req=indexedDB.open('terra-films',1)
   req.onupgradeneeded=()=>req.result.createObjectStore('clips')
   req.onsuccess=()=>res(req.result)
-  req.onerror=()=>rej(req.error)
+  req.onerror=()=>{mediaStore=null;rej(req.error)}
  })
  const db=await mediaStore
  return new Promise((res,rej)=>{
-  const tx=db.transaction('clips',mode==='get'||mode==='count'?'readonly':'readwrite')
-  const store=tx.objectStore('clips'),req=mode==='put'?store.put(file,key):store[mode](key)
+  const tx=db.transaction('clips',mode==='get'||mode==='count'||mode==='getAllKeys'?'readonly':'readwrite')
+  const store=tx.objectStore('clips'),req=mode==='put'?store.put(file,key):mode==='getAllKeys'?store.getAllKeys():store[mode](key)
   tx.oncomplete=()=>res(req.result)
   tx.onabort=()=>rej(tx.error)
  })
@@ -103,16 +104,58 @@ function previewFilm(box,file){
  const video=box.querySelector('video'),state=box.querySelector('[role=status]')
  if(video.src){URL.revokeObjectURL(video.src);movieUrls.delete(video.src)}
  video.hidden=box.querySelector('.clipActions button:last-child').hidden=!file
- if(!file){video.removeAttribute('src');video.load();state.textContent='연결된 파일 없음 · MP4 / WebM';return}
+ if(!file){video.onerror=null;video.removeAttribute('src');video.load();state.textContent='연결된 파일 없음 · MP4 / WebM';return}
  state.textContent=file.name
  video.onerror=()=>{state.textContent='재생할 수 없는 영상입니다. 다른 MP4 또는 WebM을 선택하세요.';video.hidden=true}
  video.src=URL.createObjectURL(file);movieUrls.add(video.src)
 }
+// Decode the first frame before replacing a working local link. Files stay on this device.
+async function playable(file){
+ if(!file?.size||!/\.(mp4|webm)$/i.test(file.name))return false
+ const v=document.createElement('video'),src=URL.createObjectURL(file)
+ v.muted=true;v.playsInline=true;v.preload='auto'
+ try{
+  return await new Promise(resolve=>{
+   const timer=setTimeout(()=>done(false),12000)
+   function done(ok){clearTimeout(timer);resolve(ok)}
+   v.onloadeddata=()=>done(v.videoWidth>0&&v.videoHeight>0)
+   v.onerror=()=>done(false)
+   v.src=src
+  })
+ }finally{
+  v.onloadeddata=v.onerror=null;v.removeAttribute('src');v.load();URL.revokeObjectURL(src)
+ }
+}
+function filterFilms(){
+ const bar=$('.filmFilter')
+ if(!bar)return
+ const q=bar.querySelector('input').value.trim().toLowerCase(),mode=bar.querySelector('select').value
+ const rows=[...document.querySelectorAll('.filmList a')]
+ let found=0
+ for(const item of rows){
+  const file=item.querySelector('[data-check]'),local=file.dataset.local==='yes'
+  const match=mode==='all'||mode==='local'&&local||mode==='missing'&&!local||mode==='usm'&&sofdec.keys.includes(file.dataset.check)
+  item.hidden=!match||!(item.textContent+' '+file.dataset.check).toLowerCase().includes(q)
+  if(!item.hidden)found++
+ }
+ const linked=new Set(rows.map(item=>item.querySelector('[data-local=yes]')?.dataset.check).filter(Boolean))
+ bar.querySelector('output').textContent=found+'장면  ·  로컬 파일 '+linked.size+' / '+new Set(films.map(f=>f.key)).size
+ $('.filmEmpty').hidden=found>0
+}
 async function mountFilms(){
  paintSofdec()
  releaseFilms()
- for(const el of document.querySelectorAll('[data-check]')){
-  try{if(await filmDB('count',el.dataset.check))el.textContent='연결됨'}catch{el.textContent='저장소 오류'}
+ const keys=[...document.querySelectorAll('[data-check]')]
+ if(keys.length){
+  try{
+   const stored=new Set(await filmDB('getAllKeys'))
+   for(const el of keys){
+    const local=stored.has(el.dataset.check)
+    el.dataset.local=local?'yes':'no'
+    el.textContent=local?'로컬 연결됨':el.dataset.check.split('/').pop()
+   }
+  }catch{for(const el of keys)el.textContent='저장소 오류'}
+  filterFilms()
  }
  for(const box of document.querySelectorAll('.clipBox')){
   try{
@@ -123,11 +166,21 @@ async function mountFilms(){
 }
 async function chooseFilm(input){
  const file=input.files[0],box=input.closest('.clipBox')
- if(!file)return
- input.value='';box.dataset.busy=1
- previewFilm(box,file)
- try{await filmDB('put',box.dataset.key,file)}
- catch{box.querySelector('[role=status]').textContent='저장 공간 부족 또는 접근 제한 · 이번에만 재생'}
+ if(!file||box.dataset.busy)return
+ const msg=box.querySelector('[role=status]')
+ const buttons=box.querySelectorAll('.clipActions button')
+ input.value='';box.dataset.busy=1;msg.textContent='영상 확인 중…'
+ buttons.forEach(b=>b.disabled=true)
+ try{
+  if(!await playable(file)){msg.textContent='첫 화면을 읽을 수 없습니다. 다른 MP4 또는 WebM을 선택하세요.';return}
+  if(!box.isConnected)return
+  previewFilm(box,file)
+  try{await filmDB('put',box.dataset.key,file)}
+  catch{msg.textContent='저장 공간 부족 또는 접근 제한 · 이번에만 재생'}
+ }finally{
+  delete box.dataset.busy
+  buttons.forEach(b=>b.disabled=false)
+ }
 }
 async function forgetFilm(button){
  const box=button.closest('.clipBox')
@@ -136,19 +189,24 @@ async function forgetFilm(button){
 }
 async function batchFilms(input){
  const state=input.closest('.filmTools').querySelector('span'),files=[...input.files]
- let saved=0
+ if(!files.length)return
+ let saved=0,skipped=0,bad=0
  input.previousElementSibling.disabled=true
  try{
   for(const f of files){
-   const key=films.find(movie=>movie.key.split('/').pop()===f.name.toLowerCase().replace(/\.webm$/,'.mp4'))?.key
-   if(!key||await filmDB('count',key))continue
+   const base=f.name.toLowerCase().replace(/\.(mp4|webm)$/,'')
+   const matches=new Set(films.filter(({key,s})=>key.split('/').pop()===base+'.mp4'||s.code.toLowerCase()===base).map(f=>f.key))
+   if(matches.size!==1){skipped++;continue}
+   const [key]=matches
+   if(await filmDB('count',key)){skipped++;continue}
+   state.textContent=f.name+' 확인 중…'
+   if(!await playable(f)){bad++;continue}
    await filmDB('put',key,f);saved++
   }
-  state.textContent= saved+'개 연결 · 중복 또는 이름 불일치 '+(files.length-saved)+'개'
+  state.textContent=saved+'개 연결 · 중복 또는 이름 불일치 '+skipped+'개 · 재생 불가 '+bad+'개'
  }catch{state.textContent=saved+'개 연결 후 중단 · 저장소를 확인하세요.'}
  finally{input.previousElementSibling.disabled=false;input.value='';mountFilms()}
 }
-
 let stopRecording
 async function recordWindow(button){
  if(stopRecording){stopRecording();return}

@@ -60,6 +60,7 @@ function dateRow(r){
  <section>${link('event/'+r.e,preview(r.e)+'<span>'+eTitle(r.e)+'</span>','eraCover')}
  <div><h3>${esc(r.title)}</h3><p>${esc(r.note)}</p>
  ${link('read/'+r.k+'/'+r.line,esc(episode.code)+'　'+esc(episode.title)+' ↗','inlineJump')}
+ ${r.personal&&r.personal.anchor!==r.line?link('read/'+r.k+'/'+r.personal.anchor,r.personal.spoken?'인물 대사 ↗':'등장 장면 ↗','inlineJump personalJump'):''}
  <details><summary>시점 근거</summary><p>${esc(r.basis)}</p><small>${esc(r.source)}</small>${sourceUrl(r.url)}
  ${(r.related||[]).filter(k=>eventIndex.has(k)).map(k=>link('time/world/'+eventIndex.get(k),eTitle(eventIndex.get(k))+' ↗','back')).join('')}</details></div></section></article>`
 }

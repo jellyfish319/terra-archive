@@ -65,7 +65,7 @@ const novelSpeaker=(()=>{
  ])
  function confirmed(e){
   if(events.has(e))return events.get(e)
-  const matches=new Map(),byChapter=new Map(),labels=new Map()
+  const matches=new Map(),byChapter=new Map(),labels=new Map(),across=new Map()
   for(const s of list(e)){
    const local=new Map(),roles=new Map()
    byChapter.set(s,local)
@@ -83,18 +83,40 @@ const novelSpeaker=(()=>{
     if(!roles.has(w))roles.set(w,new Map())
     const counts=roles.get(w)
     counts.set(key,(counts.get(key)||0)+1)
+    if(!across.has(w))across.set(w,new Map())
+    const union=across.get(w)
+    union.set(key,(union.get(key)||0)+1)
    })
    labels.set(s,roles)
   }
-  const data={matches,byChapter,labels}
+  const data={matches,byChapter,labels,across}
   events.set(e,data)
   return data
  }
+ // Repeated solo cues. Do not carry a title over to another event.
+ const recurring=new Map([
+  ['act49side',['진룡','avg_npc_2132_1']],
+  ['story_whispr_set_1',['라라','avg_npc_045']],
+  ['main_17',['차분한 청년','avg_npc_2225_1']],
+  ['main_16',['나댜','avg_npc_1964_1']],
+  ['act39side',['세스크','avg_npc_1591_1']],
+  ['story_haini_set_1',['파푸스','avg_npc_1396_1']]
+ ])
  function recover(s,r,w){
-  // Never guess between two active speakers. Require independent, unbranched
-  // dialogue for this exact label and costume in this chapter.
-  const roles=confirmed(s.e).labels.get(s)?.get(w)
-  if(!roles||r[5])return ''
+  const data=confirmed(s.e),roles=data.labels.get(s)?.get(w)
+  const scoped=recurring.get(E[s.e].key)
+  if(scoped?.[0]===w){
+   const matches=data.across.get(w)
+   if(matches?.size===1&&matches.get(scoped[1])>=3)return scoped[1]
+  }
+  if(r[5])return ''
+  if(!roles){
+   // Require the exact rare name, repeated in the same event AND the matching actor on screen.
+   const pool=data.across.get(w)
+   if(pool?.size!==1||!/^([가-힣]{2,9})$/.test(w)||/병사|멤버|대원|기사|주민|시민|직원|관객|원$|자$|들$|여성|남성|소녀|소년/.test(w))return ''
+   const [[key,count]]=pool
+   return count>=3&&r[4].slice(0,2).some(k=>k&&costumeKey(k)===key)?key:''
+  }
   const present=new Set(r[4].slice(0,2).filter(k=>k&&k!=='char_empty').map(costumeKey))
   if(r[4].includes('char_empty')&&roles.size===1){
    const [[key,count]]=roles
@@ -102,7 +124,12 @@ const novelSpeaker=(()=>{
   }
   if(present.size){
    const matching=[...present].filter(k=>roles.has(k))
-   return matching.length===1?matching[0]:''
+   if(matching.length===1)return matching[0]
+   if(roles.size===1&&r[4][2]===-1&&/^(?:아픈 아이|괴상한 환자|영리한 상인|피곤한 농부|긴장한 패밀리 멤버|기획사 사장|은행장|수상한 기계)$/.test(w)){
+    const [[key,count]]=roles
+    if(count>=3&&data.across.get(w)?.size===1)return key
+   }
+   return ''
   }
   if(roles.size!==1||/병사|멤버|오퍼레이터|용병|전사|대원|관객|기자|주민|시민|직원|경비병/.test(w))return ''
   const [[key,count]]=roles

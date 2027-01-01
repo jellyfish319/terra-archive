@@ -18,6 +18,15 @@ E.forEach((e,i)=>{
 const artBase=k=>k.split('~')[0].split('-')[0]
 const artOwners=new Map()
 for(const i of cast)for(const key of DB.cast[i].artKeys)artOwners.set(key,identity(i))
+// Joint dialogue counts for both named speakers only when their on-stage art agrees.
+function speakingPair(s,j){
+ const [w,,,,[left,right,f]]=s.lines[j]
+ if(!w||!left||!right||f!==0||Object.hasOwn(s.speaking||{},j)||!/[&＆/]/.test(w))return
+ const labels=w.split(/\s*[&＆/]\s*/)
+ if(labels.length!==2)return
+ const ids=labels.map(n=>speakerIds.get(n)),onStage=[left,right].map(k=>artOwners.get(artBase(k)))
+ if(ids[0]!==ids[1]&&ids.every(v=>v!=null&&onStage.includes(v)))return ids
+}
 S.forEach((s,i)=>{
  s.num=i;chapters[s.e].push(s);s.speakers=new Set();s.byActor=new Map()
  function add(v,k,j){
@@ -29,6 +38,13 @@ S.forEach((s,i)=>{
  s.lines.forEach((r,j)=>{
   const v=who(r[0],s,j)
   if(v!=null){s.speakers.add(v);add(v,'direct',j)}
+  else if(r[0]&&/[&＆/]/.test(r[0])){
+   const pair=speakingPair(s,j)
+   if(pair){
+    s.pairs??=new Map();s.pairs.set(j,pair)
+    for(const id of pair){s.speakers.add(id);add(id,'direct',j)}
+   }
+  }
   for(let a=0;a<2;a++)if(r[4][a])add(artOwners.get(artBase(r[4][a])),'shown',j)
  })
 })

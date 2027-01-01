@@ -70,27 +70,35 @@ function personalTime(v){
  }
  if(!items.length)return head('CHRONOLOGY','개인 연표')+'<p>공개된 장면이 없습니다.</p>'
  const appearances=new Map(items.flatMap(o=>o.scenes.map(({s})=>[s.num,s.byActor.get(v)])))
- // A historical date mentioned in dialogue does not date everyone in the episode.
- const milestones=[]
+ // Keep a narrative time anchor separate from the character's own dialogue.
+ const milestones=[],context=[]
  for(const r of dated){
   const hit=appearances.get(r.k)
   if(!hit)continue
   const script=S[r.k],lines=script.lines
-  const anchor=[...hit.direct,...hit.shown].sort((a,b)=>Math.abs(a-r.line)-Math.abs(b-r.line))[0]
+  const near=arr=>arr.reduce((best,j)=>best==null||Math.abs(j-r.line)<Math.abs(best-r.line)?j:best,null)
+  const anchor=near(hit.direct)??near(hit.shown)
+  if(anchor==null)continue
   const verified=v===0&&['level_act13d5_08_end','level_act13side_04_end','level_act13side_10_end','level_main_01-01_beg'].includes(script.id)
-  const nearby=Math.abs(r.line-anchor)<=10&&lines.slice(Math.min(anchor,r.line),Math.max(anchor,r.line)+1).every(row=>row[2]===lines[anchor][2])
-  if(verified||nearby)milestones.push({...r,line:anchor})
+  const named=alias[v].some(a=>a.length>=2&&a!=='???'&&[r.title,r.note].some(t=>t.includes(a)))
+  const close=Math.abs(r.line-anchor)<=10&&lines.slice(Math.min(anchor,r.line),Math.max(anchor,r.line)+1).every(row=>row[2]===lines[anchor][2])
+  // Material encountered in a story (e.g. history or a play) does not date its cast.
+  const background=['역사','기록','극중극'].includes(r.branch)
+  const direct=verified||(!background&&named&&close&&hit.direct.length>0)
+  const section=direct?milestones:context
+  section.push({...r,personal:{anchor,spoken:!!hit.direct.length}})
  }
- const moments=milestones.sort((a,b)=>a.order-b.order).map(dateRow).join('')
+ const orderedDates=arr=>arr.sort((a,b)=>a.order-b.order).map(dateRow).join('')
+ const moments=orderedDates(milestones)+(context.length?'<h3 class="timeGroup">등장 회차의 관련 사건 · '+context.length+'</h3>'+orderedDates(context):'')
  const ordered=items.sort((a,b)=>(a.date||Infinity)-(b.date||Infinity)||a.id-b.id)
  const groups=new Map()
  for(const x of ordered){
-  const year=x.date?dateOf(x.id).slice(0,4):'공개일 미상'
+  const year=x.date?dateOf(x.id).slice(0,4):'공개일 미확인'
   if(!groups.has(year))groups.set(year,[])
   groups.get(year).push(x.html)
  }
  const published=[...groups].map(([year,rows])=>'<h3 class="timeGroup">'+year+'</h3>'+rows.join('')).join('')
- return head(items.length+' STORIES','개인 연표')+(moments?`<div class="switches personOrder"><button class="on" aria-pressed="true" onclick="chronicleView(0)">사건순 · ${milestones.length}</button><button aria-pressed="false" onclick="chronicleView(1)">한국 서버 공개순</button></div><div id="moments">${moments}</div>`:'<h3>한국 서버 공개순</h3>')+'<div id="published" '+(moments?'hidden':'')+'>'+published+'</div>'
+ return head(items.length+' STORIES','개인 연표')+(moments?`<div class="switches personOrder"><button class="on" aria-pressed="true" onclick="chronicleView(0)">작중 시점</button><button aria-pressed="false" onclick="chronicleView(1)">한국 서버 공개순</button></div><div id="moments">${moments}</div>`:'<h3>한국 서버 공개순</h3>')+'<div id="published" '+(moments?'hidden':'')+'>'+published+'</div>'
 }
 function chronicleView(mode){
  $('#moments').hidden=!!mode
@@ -319,6 +327,25 @@ function finish(){
  if(!next)delete st.last
  save();go(next?'read/'+next.num:'event/'+cur.e)
 }
+function openSceneArt(){
+ const r=cur.lines[line]
+ if(!r[2]||!r[3])return
+ openBox('<div class="sceneViewer"><button type="button" class="artScale" aria-pressed="false">원본 크기</button><div class="scenePan" tabindex="0" data-scroll-region>'+pic(r[2],'sceneFull')+'</div></div>')
+ const pan=dlg.querySelector('.scenePan'),toggle=dlg.querySelector('.artScale')
+ pan.querySelector('img').alt=cur.title+' 장면 삽화'
+ toggle.onclick=()=>{
+  const large=pan.classList.toggle('original')
+  toggle.setAttribute('aria-pressed',String(large))
+  toggle.textContent=large?'화면에 맞춤':'원본 크기'
+  pan.scrollTo((pan.scrollWidth-pan.clientWidth)/2,(pan.scrollHeight-pan.clientHeight)/2)
+ }
+}
+function sceneArtwork(r){
+ const key=r[2]||(!r[1]&&cur.videos&&covers[cur.e])
+ const clean=r[2]&&r[3]&&!r[4].slice(0,2).some(k=>k&&k!=='char_empty')
+ if(!clean)return '<div class="stage" style="background-image:'+(key?'url('+key+'.webp)':'none')+'">'+figures(r)
+ return '<div class="stage stillScene"><button class="showScene" aria-label="장면 삽화 확대" title="장면 삽화 확대" onclick="openSceneArt()">'+pic(key,'sceneFrame')+'<span aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></span></button>'
+}
 function draw(){
  const s=cur,r=s.lines[line],next=nextStory(),end=btn('finish()',next?'완독 후 '+(next.e===s.e?next.code:titles[next.e])+' →':'완독하기','primary')
  let previous=null
@@ -326,17 +353,18 @@ function draw(){
   if(!visible(n))return ''
   const scene=stageOn(),decision=choice?.options
   const {person:i,key}=scene?{person:who(w,s,n)}:novelSpeaker(s,n)
-  const voice=w+'|'+(i??key??(/^[?？…]+$/.test(w)?n:''))
+  const pair=!scene&&s.pairs?.get(n)
+  const voice=w+'|'+(pair?pair.join(','):i??key??(/^[?？…]+$/.test(w)?n:''))
   const insertCG=!scene&&cg&&s.lines[n-1]?.[2]!==img
   const joined=!scene&&!insertCG&&!decision&&previous===voice
   previous=decision?null:voice
   const speaker=!w||joined?'':i==null?'<b>'+esc(w)+'</b>':link('person/'+i,esc(w),'gold')
   const body=decision?'<div class="decisions">'+decision.map(([,label],k)=>`<button aria-pressed="${choiceAt(n)===decision[k][0]}" onclick="pick(${n},${k})">${esc(label)}</button>`).join('')+'</div>':speaker+esc(t)
-  const portrait=scene||joined||decision?'':key?'<span class="linePortrait">'+spriteFace(key)+'</span>':i==null?'':`<a href="#person/${i}" aria-label="${esc(w)}">${face(i)}</a>`
+  const portrait=scene||joined||decision?'':pair?'<span class="linePortrait joint" aria-hidden="true">'+pair.map(face).join('')+'</span>':key?'<span class="linePortrait">'+spriteFace(key)+'</span>':i==null?'':`<a href="#person/${i}" aria-label="${esc(w)}">${face(i)}</a>`
   const player=filmAt(s,n),after=s.videos?.some(v=>v[0]===n&&v[2]==='after')
   return (after?'':player)+(insertCG?pic(img,'cg'):'')+`<article ${scene?'data-scroll-region aria-live="polite"':''} id="l${n}" class="${decision?'decision':w?'spoken':'narr'}${joined?' joined':''}">${portrait}<div>${body}</div>${btn('note('+n+')',icon('bookmark'),mark(s,n) in st.marks?'gold':'','문장 저장')}</article>`+(after?player:'')
  }
- $('#page').innerHTML=stageOn()?`<div class="stage" style="background-image:${r[2]?'url('+r[2]+'.webp)':s.videos&&!r[1]&&covers[s.e]?'url('+covers[s.e]+'.webp)':'none'}">${figures(r)}<div class="dialogue" data-scroll-region>${para(r,line)}${sceneFoot(end)}</div></div>`:`<div class="paper"><div class="chapterHero" style="--chapter:${covers[s.e]?'url('+covers[s.e]+'.webp)':'none'}"><small>${esc(titles[s.e])}</small><h1>${esc(s.title)}</h1><span>${esc(s.code)}　${esc(s.tag)}　 /　약 ${s.minutes}분</span></div>${s.lines.map(para).join('')}${end}</div>`
+ $('#page').innerHTML=stageOn()?`${sceneArtwork(r)}<div class="dialogue" data-scroll-region>${para(r,line)}${sceneFoot(end)}</div></div>`:`<div class="paper"><div class="chapterHero" style="--chapter:${covers[s.e]?'url('+covers[s.e]+'.webp)':'none'}"><small>${esc(titles[s.e])}</small><h1>${esc(s.title)}</h1><span>${esc(s.code)}　${esc(s.tag)}　 /　약 ${s.minutes}분</span></div>${s.lines.map(para).join('')}${end}</div>`
  if(!stageOn())prepareChapters()
  mountFilms()
 }

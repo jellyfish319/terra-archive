@@ -222,3 +222,47 @@ body dialog:has(#preferences)>.close{position:absolute;top:14px;right:16px;float
  #preferences .prefPreview{padding-inline:12px}
  #preferences .prefControls>.prefRow .optionSet{margin-left:auto}
 }
+
+
+/* Dual speakers share the existing portrait column. */
+body[data-view=read] #page .paper article .joint{position:relative;width:52px;height:52px;pointer-events:none;align-self:start}
+body[data-view=read] #page .paper article .joint .face{position:absolute;top:0;left:0;width:70%;height:70%;box-shadow:0 0 0 2px var(--page-bg);clip-path:none}
+body[data-view=read] #page .paper article .joint .face+ .face{inset:auto 0 0 auto}
+@media(max-width:650px){body[data-view=read] #page .paper article .joint{width:41px;height:41px}}
+.era .personalJump{margin-inline-start:8px}
+.filmFilter{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:16px 0}
+.filmFilter input{min-width:0;flex:1 0 min(100%,260px)}
+.filmFilter output{color:var(--secondary);font-size:.9rem;margin-inline-start:auto}
+.filmList a[hidden]{display:none!important}
+.filmList a span[data-local=yes]{color:var(--accent);font-weight:650}
+body[data-view=read] #page .clipBox{color:var(--page-text);background:var(--page-fill);border:none;border-radius:var(--round);padding:16px;overflow-wrap:anywhere}
+body[data-view=read] #page .clipBox :is(.clipHead small,[role=status]){color:var(--page-sub)}
+body[data-view=read] #page .clipBox .clipActions :is(button,a){color:var(--page-accent);background:var(--page-bg);border-radius:var(--round);border:1px solid var(--page-edge);padding-inline:12px}
+body[data-view=read] #page .clipBox .clipActions>a{color:var(--page-on);background:var(--page-btn)}
+body[data-view=read] #page .clipBox .clipActions :is(a,button):hover{border-color:var(--page-accent)}
+body[data-view=read] #page .clipBox .clipActions button[hidden]{display:none}
+body[data-view=read] #page .clipBox .clipHead{flex-wrap:wrap}
+body[data-view=read] #page .clipBox video{object-fit:contain;max-width:100%;border-radius:6px}
+
+body[data-view=read] #page .stage.stillScene{display:grid;grid-template-columns:100%;grid-template-rows:minmax(0,1fr) auto;justify-items:center;align-items:center;gap:12px;background:var(--navy)}
+body[data-view=read] #page .stillScene>.showScene{width:100%;height:100%;padding:0;min-height:0;margin:0;border:0;position:relative;border-radius:0;background:none;color:#fff;cursor:zoom-in}
+body[data-view=read] #page .stillScene>.showScene:focus-visible{outline-offset:-3px}
+body[data-view=read] #page .stillScene .sceneFrame{position:static;display:block;object-fit:contain;width:100%;height:100%;margin:0}
+body[data-view=read] #page .showScene span{position:absolute;top:12px;right:12px;background:#121929bb;width:42px;height:42px;display:grid;place-items:center;border-radius:50%}
+body[data-view=read] #page .stillScene>div.dialogue{max-height:42dvh;position:relative;inset:auto}
+dialog:has(.sceneViewer){width:min(96vw,1800px);max-width:96vw;padding:12px;max-height:96dvh;overflow:hidden}
+.sceneViewer{display:grid;grid-template-rows:auto minmax(0,1fr);grid-template-columns:100%;gap:8px;height:calc(94dvh - 24px)}
+.sceneViewer .artScale{justify-self:start;padding-inline:14px;color:var(--accent);background:var(--wash);border-radius:var(--round);min-height:48px}
+.sceneViewer .scenePan{display:grid;overflow:auto;overscroll-behavior:contain;grid-template-columns:100%;grid-template-rows:100%;background:var(--navy)}
+.sceneViewer .sceneFull{width:100%;height:100%;object-fit:contain;max-height:none}
+.sceneViewer .original .sceneFull{width:auto;height:auto;max-width:none;margin:auto}
+body[data-view=read] #page .stage .clipBox{width:100%;min-width:0}
+body[data-view=read] #page .stage .clipBox+article:has(>div:empty){display:none}
+@media(orientation:portrait){
+ body[data-view=read] #page .stage.stillScene{align-content:center;grid-template-rows:min(46dvh,65vw) auto;gap:20px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ body[data-view=read] #page .stage.stillScene{grid-template-columns:minmax(0,1fr) 40%;grid-template-rows:100%;gap:0}
+ body[data-view=read] #page .stillScene>div.dialogue{max-height:95%;width:95%;margin:0;grid-template-columns:minmax(0,1fr);gap:8px;padding:12px}
+ body[data-view=read] #page .stillScene .dialogue footer{justify-content:space-between;padding:0;border:0;flex-wrap:wrap}
+}
