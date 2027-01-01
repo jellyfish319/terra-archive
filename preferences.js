@@ -29,7 +29,8 @@ function stylePage(){
 function theme(id){st.theme=id;save();stylePage()}
 function readBar(s){
  const scene=stageOn()
- const modes=(s.rich??E[s.e].rich)?btn('changeMode()',icon(scene?'book-open':'images')+'<span>'+(scene?'소설':'장면')+' 모드</span>','swapView',scene?'소설 모드':'장면 모드'):''
+ if(scene)return Player.bar(s)
+ const modes=(s.rich??E[s.e].rich)?btn('changeMode()',icon(scene?'book-open':'images')+'<span>'+(scene?'소설':'인게임')+' 모드</span>','swapView',scene?'소설 모드':'인게임 모드'):''
  return `<div class="readbar">
  <a class="readExit" href="#event/${s.e}" aria-label="${esc(titles[s.e])} 목록">${icon('arrow-left')}<strong>${esc(s.code)}</strong></a>
  <span class="readTitle">${esc(s.title)}</span><b id="pct"></b>
@@ -39,7 +40,7 @@ function sceneFoot(end){
  const hasNext=nextLine(line+1,1)<cur.lines.length
  return `<footer>
  <button onclick="turn(line-1)" aria-label="이전 대사" title="이전 대사" ${nextLine(line-1,-1)<0?'disabled':''}>${icon('arrow-left')}</button>
- ${hasNext?btn('turn(line+1)','다음'+icon('arrow-right'),'primary','다음 대사'):end}
+ ${cur.lines[line][5]?.options?'':hasNext?btn('turn(line+1)','다음'+icon('arrow-right'),'primary','다음 대사'):end}
  </footer>`
 }
 function prefsSample(){
@@ -62,7 +63,7 @@ function settings(){
  const scene=route==='read'&&stageOn()
 
  const palette=[[4,'기본'],[2,'백색'],[1,'세피아'],[3,'회색'],[0,'야간']]
- const sampleTabs=optionSet('sample',[[0,'소설'],[1,'장면']],'미리보기 모드')
+ const sampleTabs=optionSet('sample',[[0,'소설'],[1,'인게임']],'미리보기 모드')
  draft.sample=scene?1:0
  openBox(`<div id="preferences">
  <div class="prefHead"><h2>환경 설정</h2><div class="optionSet" role="group" aria-label="설정 항목"><button aria-pressed="true" data-section="reading">읽기</button><button aria-pressed="false" data-section="general">일반</button></div></div>

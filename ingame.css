@@ -1,0 +1,150 @@
+/* Reading surface. Keep the artwork continuous behind both control groups. */
+body[data-view=read]:has(.gameBar){--film:#06090e;--text-on-film:#fff;--control:rgb(7 10 16 / .68);--focus-film:#b8dafe;overflow:hidden;background:var(--film)}
+body[data-view=read] main .readbar.gameBar{
+ position:fixed;inset:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) auto max(16px,env(safe-area-inset-left));z-index:8;
+ gap:4px;justify-content:space-between;width:auto;margin:0;padding:0;color:var(--text-on-film);background:none;box-shadow:none;pointer-events:none
+}
+body[data-view=read] .readbar.gameBar:after,body[data-view=read] .gameBar #pct[hidden]{display:none}
+.gameBar>div{pointer-events:auto;display:flex;align-items:center;background:var(--control);border-radius:8px;backdrop-filter:blur(10px)}
+body[data-view=read] main .readbar.gameBar :is(button,a){
+ display:inline-flex;align-items:center;gap:6px;font:600 .875rem/1.2 var(--font-family);letter-spacing:.02em;min-width:48px;padding:0 12px;
+ margin:0;border:0;border-radius:8px;color:inherit;background:none;white-space:nowrap
+}
+body[data-view=read] main .readbar.gameBar :is(button,a):hover,body[data-view=read] main .readbar.gameBar [aria-pressed=true]{background:#ffffff23;color:var(--focus-film)}
+.gameBar svg{width:20px;height:20px}
+.autoKey span{font-weight:400}
+body[data-view=read] #page[data-paper] .stage{
+ display:flex;position:fixed;inset:0;align-items:flex-end;justify-content:center;width:100%;height:100dvh;
+ margin:0;isolation:isolate;background-color:var(--film);cursor:pointer;touch-action:manipulation
+}
+body[data-view=read] #page .stage.stillScene .sceneFrame{position:absolute;inset:0;object-fit:contain;max-height:none;user-select:none;pointer-events:none}
+body[data-view=read] #page .stage.stillScene>.showScene{position:absolute;top:max(72px,calc(env(safe-area-inset-top) + 62px));right:max(16px,env(safe-area-inset-right));height:48px;width:48px;z-index:3}
+body[data-view=read] #page .stage.stillScene .showScene span{inset:0;width:48px;height:48px;border-radius:8px;background:var(--control)}
+body[data-view=read] #page[data-paper] .stage>div.dialogue{
+ --page-text:var(--text-on-film);--page-accent:var(--focus-film);--page-sub:#d4d9e2;
+ z-index:4;display:grid;position:relative;inset:auto;width:100%;max-width:none;grid-template-columns:minmax(0,1fr) auto;
+ background:rgb(4 6 10 / .82);color:var(--page-text);border:0;box-shadow:none;border-radius:0;
+ margin:0;padding:clamp(20px,3.4vh,44px) max(4vw,(100vw - 1180px)/2) max(clamp(24px,4vh,56px),env(safe-area-inset-bottom));
+ min-height:min(20dvh,200px);max-height:calc(100dvh - 84px);gap:12px;align-items:start
+}
+body[data-view=read] #page[data-paper] .stage .dialogue article{
+ display:grid;grid-template-columns:minmax(0,1fr) 48px;gap:8px;margin:0;min-height:0;max-height:49dvh;align-items:start;line-height:min(var(--leading),1.8)
+}
+body[data-view=read] #page[data-paper] .stage .dialogue article>div{margin:0;align-self:start}
+body[data-view=read] #page .stage .dialogue article.spoken>div{display:grid;grid-template-columns:minmax(100px,16%) minmax(0,1fr);gap:clamp(16px,3vw,54px)}
+body[data-view=read] #page .stage .dialogue article :is(a.gold,b){
+ margin:0;width:auto;text-align:right;font:bold 1em/1.7 var(--font-family);color:var(--focus-film);word-break:keep-all;overflow-wrap:anywhere
+}
+body[data-view=read] #page .stage .dialogue article.narr>div{padding-left:calc(16% + 2vw)}
+body[data-view=read] #page .stage .dialogue footer{display:flex;gap:4px;padding:0;border:0;margin:0;justify-content:end;align-items:center}
+body[data-view=read] #page[data-paper] .stage .dialogue :is(footer button,article>button){
+ display:flex;align-items:center;justify-content:center;border-radius:6px;min-width:48px;min-height:48px;color:var(--page-sub);background:none;padding:0 8px;font-size:var(--font-small)
+}
+body[data-view=read] #page[data-paper] .stage .dialogue footer .primary{color:white;padding:0 14px;max-width:12em;background:#ffffff16}
+body[data-view=read] #page[data-paper] .stage .dialogue :is(footer button,article>button):hover,body[data-view=read] #page[data-paper] .stage .dialogue article>button.gold{background:#ffffff26;color:var(--focus-film)}
+body[data-view=read] #page[data-paper] .stage:has(.decision,.clipBox) .dialogue{grid-template-columns:minmax(0,1fr)}
+body[data-view=read] #page .stage .dialogue .decisions button{background:#202938;color:white;border:1px solid #b5bed2}
+body[data-view=read] #page .stage .dialogue .decisions button:hover{background:#364961}
+body.hideGame .gameBar,body.hideGame .stage :is(.dialogue,.showScene){visibility:hidden}
+.gameMenu,.audioPanel,.storyLog{display:grid;gap:12px;min-width:0}
+:is(.gameMenu,.storyLog,.audioPanel) h2{margin:0 48px 10px 0;font-size:var(--font-section)}
+.gameMenu button,.storyLog button{color:var(--ink);background:var(--surface);justify-content:flex-start;text-align:left;border-radius:8px;min-height:48px}
+.audioPanel>div{display:flex;align-items:center;gap:14px}
+.audioPanel input{min-width:0;max-width:100%;flex:1;accent-color:var(--accent)}
+.audioPanel label{display:grid;gap:10px}
+.audioPanel output{min-width:4ch}
+.storyLog small{color:var(--secondary);font-size:var(--font-small);margin-left:10px}
+.storyLog>div{display:grid;gap:4px;overflow-y:auto;max-height:calc(80dvh - 90px);overscroll-behavior:contain}
+.storyLog button{display:grid;grid-template-columns:20% 1fr;gap:12px;padding:14px;white-space:pre-line;width:100%;overflow-wrap:anywhere;word-break:keep-all;font-weight:400;line-height:1.65}
+.storyLog b{color:var(--accent)}
+.storyLog button[aria-current],.storyLog button:hover,.gameMenu button:hover{background:var(--accent-bg);color:var(--ink)}
+@media(max-width:900px){
+ body[data-view=read] main .readbar.gameBar .swapView span,.gameBar strong{display:none}
+ body[data-view=read] #page[data-paper] .stage>div.dialogue{gap:0;padding-inline:3vw}
+}
+@media(max-width:700px){
+ body[data-view=read] main .readbar.gameBar{inset-inline:8px;top:max(8px,env(safe-area-inset-top))}
+ body[data-view=read] main .readbar.gameBar :is(button,a){padding-inline:6px;gap:4px}
+ body[data-view=read] main .readbar.gameBar :is(.skipKey,.swapView){display:none}
+ body[data-view=read] #page[data-paper] .stage>div.dialogue{grid-template-columns:100%;padding:16px 16px max(12px,env(safe-area-inset-bottom));gap:8px}
+ body[data-view=read] #page .stage .dialogue article.spoken>div{display:block}
+ body[data-view=read] #page .stage .dialogue article.narr>div{padding-left:0}
+ body[data-view=read] #page .stage .dialogue article :is(a.gold,b){text-align:left;width:fit-content;margin-bottom:4px}
+ body[data-view=read] #page .stage .dialogue footer{justify-content:space-between}
+ .storyLog button{display:block}.storyLog b{display:block}
+}
+@media(max-width:450px){body[data-view=read] main .readbar.gameBar .stageMusic{display:none}}
+@media(max-height:510px) and (orientation:landscape){
+ body[data-view=read] main .readbar.gameBar{top:4px}
+ body[data-view=read] #page[data-paper] .stage>div.dialogue{padding:10px 3vw;min-height:24dvh;grid-template-columns:minmax(0,1fr) auto}
+ body[data-view=read] #page[data-paper] .stage .dialogue article{line-height:1.45;font-size:min(var(--reading),1.1rem)}
+}
+/* Story index */
+body .library.catalogue .wrap .hubTop{display:flex;align-items:center;gap:16px;margin:0;padding:0;min-width:0}
+body .library.catalogue .hubLabel{display:block;font-size:var(--font-title);font-weight:740}
+body .library.catalogue .modes{margin-left:auto}
+body .library.catalogue .filters{margin:16px 0 12px;gap:4px}
+body .library.catalogue .board,body .library.catalogue .board>section{display:block;min-width:0;width:100%}
+body .library.catalogue .filterBar{margin:0 0 20px}
+body .library.catalogue .lineDrawer .lineRail{display:block;padding:0;background:var(--base);border:1px solid var(--edge);border-radius:14px;overflow:hidden}
+body .library.catalogue .lineRail .railTop{display:flex;align-items:center;gap:2px;padding:6px 8px 6px 16px;border-bottom:1px solid var(--edge);font-weight:700}
+body .library.catalogue .railTop button{border:none;background:transparent}
+body .library.catalogue .railTop button:first-of-type{margin-left:auto}
+body .library.catalogue .railTop button:first-of-type svg{transform:rotate(180deg)}
+body .library.catalogue .railTop button:last-child svg{transform:none}
+body .library.catalogue .lineDrawer .lineRail .lineMenu{
+ display:flex;flex-direction:column;margin:0;padding:6px;overflow-y:auto;overflow-x:hidden;max-height:min(56dvh,620px);width:100%;scroll-snap-type:y proximity;overscroll-behavior:contain
+}
+body .library.catalogue .lineDrawer .lineMenu button[data-line]{width:100%;white-space:normal;text-align:left;align-items:center;justify-content:start;line-height:1.45;gap:12px;padding:10px 12px;min-height:64px;flex:none;border:0;border-radius:9px}
+body .library.catalogue .lineDrawer .lineMenu button small{color:var(--secondary);white-space:normal;font-size:.78rem;font-weight:450}
+body .library.catalogue .lineDrawer .lineMenu button img{width:30px;height:30px;flex:none;object-fit:contain}
+body .library.catalogue .lineDrawer .lineMenu button:not(.on,:hover){background:none}
+body .library.catalogue .lineDrawer .lineMenu button.on{background:var(--accent-bg);color:var(--accent)}
+@media(min-width:1120px){
+ body .library.catalogue:not(.progressView)>.wrap{display:grid;grid-template-columns:clamp(225px,17vw,275px) minmax(0,1fr);grid-template-rows:auto 1fr;gap:0 26px;align-items:start}
+ body .library.catalogue .wrap .lineDrawer{grid-column:1;grid-row:1/3;position:sticky;top:88px;align-self:start;min-width:0}
+ body .library.catalogue .lineDrawer summary{display:none}
+ body .library.catalogue .lineDrawer .lineRail{position:static;width:100%;box-shadow:none}
+ body .library.catalogue .lineDrawer .lineRail .lineMenu{max-height:calc(100dvh - 175px)}
+ body .library.catalogue .board,body .library.catalogue .hubTop{grid-column:2}
+ body .library.catalogue .board .tiles{grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr))}
+}
+@media(max-width:1119px){
+ body .library.catalogue:not(.progressView)>.wrap{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:0 8px}
+ body .library.catalogue .board{grid-column:1/-1}
+ body .library.catalogue .lineDrawer{position:relative;z-index:7;margin:0}
+ body .library.catalogue .lineDrawer summary{display:flex;align-items:center;gap:6px;max-width:45vw;padding:8px 10px;background:var(--surface);color:var(--ink);border:1px solid var(--edge);border-radius:10px}
+ body .library.catalogue .lineDrawer summary span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ body .library.catalogue .lineDrawer .lineRail{position:absolute;inset:calc(100% + 6px) auto auto 0;width:min(340px,89vw);box-shadow:0 10px 32px #0002}
+ body .library.catalogue .wrap .hubTop :is(.last,.hubLabel){display:none}
+ body .library.catalogue .wrap .hubTop{justify-content:end}
+ body .library.catalogue .modes button{padding-inline:10px}
+}
+body .library.catalogue .wrap .lineDrawer summary span{white-space:normal;overflow:visible;line-height:1.3;word-break:keep-all}
+body .library.catalogue .wrap .lineDrawer summary svg{flex:none}
+.compactGroups{display:none}
+@media(max-width:700px){
+ body .library.catalogue .board .filters{display:none}
+ body .library.catalogue:not(.progressView) .compactGroups{display:flex;gap:10px;margin:14px 0 10px;align-items:center}
+ .compactGroups select{flex:1;min-width:0;border-radius:10px;padding:8px 12px}
+ .compactGroups .filmLink{display:flex;align-items:center;gap:8px;min-height:48px;padding:0 12px}
+ body[data-view=read] main .readbar.gameBar .swapView{display:inline-flex}
+ body[data-view=read] main .readbar.gameBar .logKey span{display:none}
+ body[data-view=read] main .readbar.gameBar .autoKey{font-size:14px}
+}
+@media(max-width:540px){
+ body[data-view=read] main .readbar.gameBar .autoKey{display:none}
+ body[data-view=read] main .readbar.gameBar .stageMusic{display:inline-flex}
+}
+@media(max-width:365px){
+ body[data-view=read] main .readbar.gameBar .stageMusic{display:none}
+ body .library.catalogue .lineDrawer summary svg:first-child{display:none}
+}
+@media(min-width:1120px) and (max-width:1490px){
+ body .library.catalogue .board .tiles{grid-template-columns:repeat(auto-fill,minmax(min(175px,100%),1fr))}
+}
+
+body[data-view=read] #page .stage .panWindow{position:absolute;inset:0;margin:auto;aspect-ratio:16/9;width:min(100vw,177.77778dvh);height:auto;max-height:100%;overflow:hidden;pointer-events:none}
+.panWindow>div{display:flex;width:100%;height:100%}
+.panVertical{flex-direction:column}
+body[data-view=read] #page .stage.stillScene .panWindow img{position:static;flex:none;width:100%;height:100%;object-fit:cover}

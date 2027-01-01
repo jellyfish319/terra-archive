@@ -344,7 +344,7 @@ function sceneArtwork(r){
  const key=r[2]||(!r[1]&&cur.videos&&covers[cur.e])
  const clean=r[2]&&r[3]&&!r[4].slice(0,2).some(k=>k&&k!=='char_empty')
  if(!clean)return '<div class="stage" style="background-image:'+(key?'url('+key+'.webp)':'none')+'">'+figures(r)
- return '<div class="stage stillScene"><button class="showScene" aria-label="장면 삽화 확대" title="장면 삽화 확대" onclick="openSceneArt()">'+pic(key,'sceneFrame')+'<span aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></span></button>'
+ return '<div class="stage stillScene">'+pic(key,'sceneFrame')+'<button class="showScene" aria-label="장면 삽화 확대" title="장면 삽화 확대" onclick="openSceneArt()"><span aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></span></button>'
 }
 function draw(){
  const s=cur,r=s.lines[line],next=nextStory(),end=btn('finish()',next?'완독 후 '+(next.e===s.e?next.code:titles[next.e])+' →':'완독하기','primary')
@@ -367,6 +367,7 @@ function draw(){
  }
  $('#page').innerHTML=stageOn()?`${sceneArtwork(r)}<div class="dialogue" data-scroll-region>${para(r,line)}${sceneFoot(end)}</div></div>`:`<div class="paper"><div class="chapterHero${E[s.e].kind==='record'?' personalHero':''}" style="--chapter:${covers[s.e]?'url('+covers[s.e]+'.webp)':'none'}"><small>${esc(titles[s.e])}</small><h1>${esc(s.title)}</h1><span>${esc(s.code)}　${esc(s.tag)}</span></div>${s.lines.map(para).join('')}${end}</div>`
  if(!stageOn())prepareChapters()
+ else Player.frame()
  mountFilms()
 }
 function read(s,n){
@@ -375,6 +376,8 @@ function read(s,n){
  line=Number.isInteger(requested)?Math.max(0,Math.min(s.lines.length-1,requested)):0
  if(!visible(line)){let [d,refs]=s.lines[line][5];st.choices[mark(cur,d)]=refs[0]}
  st.history=[s.id,...st.history.filter(x=>x!==s.id)]
+ clearTimeout(timer)
+ if(!stageOn())Player.leave()
  main.innerHTML=readBar(s)
  position(line);draw();stylePage();if(line&&!stageOn())turn(line);else window.scrollTo(0,0)
 }

@@ -1,4 +1,23 @@
-const $=s=>document.querySelector(s), main=$('main'),dlg=$('dialog'),S=DB.stories.map(s=>{
+const $=s=>document.querySelector(s), main=$('main'),dlg=$('dialog'),S=DB.stories.map((s,i)=>{
+ const art=sceneCues.art[i]
+ if(art){
+  let key=''
+  const frames=s.frames.slice()
+  for(const [n,[from]] of Object.entries(sceneCues.pans[i]||{})){
+   if(!Object.values(art).includes(from))frames.push([from,+n,true])
+  }
+  const lines=s.lines.map((r,n)=>{
+   if(n in art){
+    key=art[n]
+    if(key)frames.push([key,n,true])
+   }
+   if(!key)return r
+   const row=r.slice()
+   row[2]=key;row[3]=true
+   return row
+  })
+  s={...s,lines,frames:frames.sort((a,b)=>a[1]-b[1])}
+ }
  // Format only confirmed nickname placeholders. Keep source rows intact for bookmarks and citations.
  if(!s.nicknameRows)return s
  const lines=s.lines.slice()
@@ -104,6 +123,7 @@ function position(n){line=n;st.pos[cur.id]=n;st.last=cur.id;save();$('#pct').tex
 function changeMode(){st.mode=+!st.mode;save();read(cur,line)}
 window.onscroll=()=>{if(route==='time')return syncReturn();if(route!=='read'||stageOn())return;clearTimeout(timer);timer=setTimeout(()=>{if(route!=='read'||stageOn())return;let el=[...document.querySelectorAll('article')].find(x=>x.getBoundingClientRect().bottom>innerHeight*.42);if(el)position(+el.id.slice(1))},120)}
 function render(){
+ Player.leave()
  graphObserver?.disconnect(); Atlas.stop(); releaseFilms()
  clearTimeout(timer);dlg.close();let [r,i,j]=location.hash.slice(1).split('/');a=Number(i)||0;b=j==null?undefined:Number(j)
  if(r==='read'&&(!S[a]||!/^\d+$/.test(i)))r='library'
@@ -126,6 +146,7 @@ function render(){
 history.scrollRestoration='manual';window.onhashchange=render
 window.onkeydown=e=>{if(dlg.open||/INPUT|TEXTAREA|VIDEO/.test(e.target.tagName))return
  if(e.target.tagName==='SELECT')return
+ if(route==='read'&&stageOn()&&Player.key(e))return
  if(e.key==='/'){e.preventDefault();go('find')}
  if(route==='read'&&['ArrowRight','ArrowLeft'].includes(e.key))turn(line+(e.key==='ArrowRight'?1:-1))
  if(e.key==='Escape'&&route)history.back()

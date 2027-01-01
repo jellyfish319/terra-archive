@@ -14,7 +14,7 @@ async function setup(id,value){
  for(const client of sessions.keys())if(!alive.has(client))sessions.delete(client)
  sessions.set(id,{key,index})
 }
-self.onmessage=e=>e.data==='scene-format'?e.ports[0].postMessage(2):e.waitUntil(setup(e.source.id,e.data).then(()=>e.ports[0].postMessage(true),()=>e.ports[0].postMessage(false)))
+self.onmessage=e=>e.data==='scene-format'?e.ports[0].postMessage(3):e.waitUntil(setup(e.source.id,e.data).then(()=>e.ports[0].postMessage(true),()=>e.ports[0].postMessage(false)))
 async function serve(e,path){
  const id=e.clientId
  if(!sessions.has(id)){
@@ -56,5 +56,5 @@ function encode(bytes){
 self.onfetch=e=>{
  if(!e.request.url.startsWith(root)||!e.clientId)return
  const path=decodeURIComponent(e.request.url.slice(root.length).split('?')[0]).toLowerCase()
- if(path.endsWith('.webp')||path.startsWith('motions/')||['data.js','evidence.js','storylines.js','insignia.js','motions.js'].includes(path))e.respondWith(serve(e,path))
+ if(path.endsWith('.webp')||path.startsWith('motions/')||['data.js','cues.js','evidence.js','storylines.js','insignia.js','motions.js'].includes(path))e.respondWith(serve(e,path))
 }

@@ -192,7 +192,7 @@ details p{line-height:1.85;padding:22px}
   // Don't let a cached worker interpret a facial patch as an entire portrait.
   const compatible=()=>new Promise(resolve=>{
    const port=new MessageChannel()
-   port.port1.onmessage=e=>resolve(e.data===2)
+   port.port1.onmessage=e=>resolve(e.data===3)
    sw.controller.postMessage('scene-format',[port.port2])
    setTimeout(()=>resolve(false),1500)
   })

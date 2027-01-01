@@ -132,8 +132,7 @@ function eventCard(i,n){
 }
 function scrollLines(dir){
  const menu=$('.lineMenu')
- if(wideShelf.matches&&menu.closest('.library'))menu.scrollBy(dir*menu.clientWidth*.8,0)
- else menu.scrollBy(0,dir*(menu.clientHeight-62))
+ menu.scrollBy(0,dir*(menu.clientHeight-62))
 }
 function lineMenu(time=false){
  return '<div class="lineRail"><div class="railTop">서사 목록'+btn('scrollLines(-1)',icon('chevron-down'),'','앞 서사')+btn('scrollLines(1)',icon('chevron-down'),'','다음 서사')+'</div><div class="lineMenu"  data-scroll-region tabindex="0" aria-label="서사 목록">'+Object.entries(linesOfStory).map(([key,[code,title,region]])=>`<button data-line="${key}" onclick="${time?'go(\'time/'+key+'\')':"switchGroup('"+key+"')"}">${pic('storyline_'+code)}<span><small>${key==='main'?'MAIN STORY':'STORY LINE　/　'+code.toUpperCase()} 　${region}</small>${title}</span></button>`).join('')+'</div></div>'
@@ -150,7 +149,8 @@ function progressBoard(){
  }).join('')
 }
 function libraryTabs(){
- return `<div class="filters">${Object.keys(labels).filter(g=>!linesOfStory[g]).map(g=>`<button data-line="${g}" onclick="switchGroup('${g}')">${labels[g]}</button>`).join('')}${link('cinema',icon('play')+'영상','filmLink')}</div><div class="filterBar"><input type="search" id="libq" aria-label="전체 이야기 검색" placeholder="이벤트, 스테이지, 에피소드 검색" oninput="showLibrary(0)"><select id="sort" aria-label="정렬" onchange="showLibrary(0)"><option>최신 공개순</option><option>오래된 순</option><option>이름순</option><option>짧은 순</option><option>서사 순서</option></select><label><input id="unread" type="checkbox" onchange="showLibrary(0)"> 미독만</label></div><div id="listings"></div>`
+ const groups=['all',...Object.keys(labels).filter(g=>!linesOfStory[g]&&g!=='all')]
+ return `<div class="compactGroups"><select aria-label="스토리 분류" onchange="switchGroup(this.value)"><option disabled value="">서사별 보기</option>${groups.map(g=>`<option value="${g}">${labels[g]}</option>`).join('')}</select>${link('cinema',icon('play')+'영상','filmLink')}</div><div class="filters">${groups.map(g=>`<button data-line="${g}" onclick="switchGroup('${g}')">${labels[g]}</button>`).join('')}${link('cinema',icon('play')+'영상','filmLink')}</div><div class="filterBar"><input type="search" id="libq" aria-label="전체 이야기 검색" placeholder="이벤트, 스테이지, 에피소드 검색" oninput="showLibrary(0)"><select id="sort" aria-label="정렬" onchange="showLibrary(0)"><option>최신 공개순</option><option>오래된 순</option><option>이름순</option><option>짧은 순</option><option>서사 순서</option></select><label><input id="unread" type="checkbox" onchange="showLibrary(0)"> 미독만</label></div><div id="lineFeature"></div><div id="listings"></div>`
 }
 function switchGroup(g){
  if(route==='library'&&location.hash!=='#library/'+g)history.replaceState(null,'','#library/'+g)
@@ -164,6 +164,11 @@ function switchGroup(g){
   b.setAttribute('aria-pressed',String(active))
  }
  root.dataset.line=g
+ $('.compactGroups select').value=routes[g]?'':g
+ const title=$('.lineDrawer summary span')
+ title.textContent=linesOfStory[g]?.[1]||'서사 목록'
+ if(!same&&root.dataset.ready)window.scrollTo(0,0)
+ root.dataset.ready='1'
  const bg=storyIndex.lines[g]?.background
  if(bg)root.style.setProperty('--backdrop','url('+bg+'.webp)')
  else root.style.removeProperty('--backdrop')
@@ -254,7 +259,7 @@ const wideShelf=matchMedia('(min-width:1120px)')
 wideShelf.addEventListener('change',()=>{const rail=$('.lineDrawer');if(rail)rail.open=wideShelf.matches})
 function home(){
  let s=S.find(x=>x.id===st.last)
- return `<div class="library"><div class="wrap"><details class="lineDrawer" ${wideShelf.matches?"open":""} ontoggle="if(this.open)centerLine()"><summary>${icon('book-open')} 서사 목록 ${icon('chevron-down')}</summary>${lineMenu()}</details><div class="hubTop"><span class="hubLabel">서사 수록</span><div class="modes">${btn('viewMode(0)','서사','on')}${btn('viewMode(1)','진행 상황')}</div>${s?link('read/'+s.num,icon('play')+'이어 읽기　'+s.code+' · '+esc(s.title),'last'):''}</div><div class="board"><section><div id="lineFeature"></div>${libraryTabs()}</section></div></div></div>`
+ return `<div class="library catalogue"><div class="wrap"><details class="lineDrawer" ${wideShelf.matches?"open":""} ontoggle="if(this.open)centerLine()"><summary>${icon('book-open')}<span>서사 목록</span>${icon('chevron-down')}</summary>${lineMenu()}</details><div class="hubTop"><span class="hubLabel">스토리</span><div class="modes">${btn('viewMode(0)','목록','on')}${btn('viewMode(1)','진행 상황')}</div>${s?link('read/'+s.num,icon('play')+'이어 읽기　'+s.code+' · '+esc(s.title),'last'):''}</div><div class="board"><section>${libraryTabs()}</section></div></div></div>`
 }
 function later(i){let k=E[i].key;st.later=st.later.includes(k)?st.later.filter(v=>v!==k):[k,...st.later];save();render()}
 function eventPage(i){

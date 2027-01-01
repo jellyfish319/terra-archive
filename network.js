@@ -177,7 +177,7 @@ const Atlas=(()=>{
   <select id="edges23" aria-label="연결 종류"><option value="">모든 관계</option>${Object.entries(proofKinds).map(([k,t])=>`<option value="${k}">${t}</option>`).join('')}</select>
   <button type="button" class="clanSelect" id="clan24" aria-haspopup="dialog"><i></i><span>모든 진영</span>${icon('chevron-down')}</button>
   <label><input type="checkbox" id="solos23">연결 없는 인물 포함</label></div>
-  <div class="atlasSplit"><section class="mapStage"><div class="mapCaption"><div id="mapKey"></div></div>
+  <div class="atlasSplit"><section class="mapStage">
   <canvas tabindex="0" id="graphCanvas" aria-label="전체 인물 그래프. 방향키로 이동, 더하기와 빼기로 확대 및 축소, 홈 키로 초기화"></canvas>
   <div id="mapStatus" role="status">관계 배치 중…</div>
   <div class="mapControls"><output id="zoom24"></output>${btn('','＋','','확대')}${btn('','−','','축소')}${btn('',shellIcon('M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6M8 8h8v8H8Z'),'','화면 맞춤')}</div></section>
@@ -241,10 +241,6 @@ const Atlas=(()=>{
    shown=m.all.filter(n=>includeSolo||n.links.some(match))
    active=new Set(shown)
 
-   const totals=new Map()
-   for(const n of shown)totals.set(n.camp,(totals.get(n.camp)||0)+1)
-   const top=[...totals].filter(([k])=>k).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([k])=>k)
-   $('#mapKey').innerHTML=[...top,''].map(factionTag).join('')
    hover=null
    inspect(active.has(m.nodes.get(focus))?m.nodes.get(focus):shown[0])
   }
