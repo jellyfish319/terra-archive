@@ -312,3 +312,15 @@ body .atlas .graphTools label:first-child{min-width:0}
 @container atlas (max-width:339px){
  body main .atlas:has(#atlasOptions[aria-expanded=false]) .atlasSplit.finding .mapStage{height:clamp(210px,calc(100dvh - 380px),610px)}
 }
+/* The graph consumes touch gestures. Keep navigation out of its pan surface. */
+@media (max-width:1000px){
+ body[data-view]:has(#graphCanvas){position:relative;min-height:100dvh;padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+ body[data-view]:has(#graphCanvas)>header{position:static}
+ body[data-view]:has(#graphCanvas)>header nav.dock{position:absolute}
+ body[data-view]:has(#graphCanvas) .wrap.inner{padding-bottom:0}
+}
+@media (max-width:1000px) and (max-height:500px){
+ body main .netTitle:has(+.atlas){margin-block:0 8px}
+ body main .netTitle:has(+.atlas) h1{display:none}
+ body main .atlas .atlasSplit .mapStage{height:clamp(246px,80dvh,360px)}
+}
