@@ -152,7 +152,7 @@ const novelSpeaker=(()=>{
   const focused=costume(r)
   const key=focused||recover(s,r,w)
   if(!key)return {}
-  const owner=owners.get(artBase(key))
+  const owner=s.stageRoles?.[artBase(key)]?stageOwner(s,n,key):owners.get(artBase(key))
   if(owner!=null&&/소리$|통신기$/.test(w)&&!DB.cast[owner].npc)return {}
   if(focused&&anonymous.test(w)&&!Object.hasOwn(s.speaking||{},n)&&key!=='avg_npc_1901_1'&&owner!=null){
    const {byChapter,matches}=confirmed(s.e),local=byChapter.get(s)

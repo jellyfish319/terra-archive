@@ -118,6 +118,18 @@ function personnelFile(p){
  return `<div class="personnel"><div class="fileBand">${icon('library')} 인사 파일 <small>${esc(id)}　/　${esc(camps[camp]||'')}</small></div>`+
  record.map(([name,t],k)=>`<details class="filePage" ${k===0?'open':''}><summary data-index="${String(k+1).padStart(2,'0')}">${esc(name)}${icon('chevron-down')}</summary>${contents(name,t)}</details>`).join('')+'</div>'
 }
+function profileNames(v){
+ const {identifiers=[],appearances=[],scoped=[]}=DB.cast[v]
+ const displayed=new Set([...identifiers.map(pair=>pair[1]),...appearances.map(row=>row[1])])
+ const others=scoped.filter(w=>!displayed.has(w))
+ const fields=others.length?[...identifiers,['장면별 호칭',others.join(' · ')]]:identifiers
+ const info=fields.length?'<dl class="profileNames">'+fields.map(([type,value])=>'<div><dt>'+esc(type)+'</dt><dd>'+esc(value)+'</dd></div>').join('')+'</dl>':''
+ const looks=appearances.map(([key,title,sid,n])=>{
+  const s=byId.get(sid)
+  return link('read/'+s.num+'/'+n,spriteFace(key)+'<span>'+esc(title)+'<small>'+esc(s.code)+' ↗</small></span>','aliasLook')
+ })
+ return info+(looks.length?'<div class="aliasLooks">'+looks.join('')+'</div>':'')
+}
 function person(i,tab){
  let p=i===16?DB.forms[st.form]:DB.people[i],v=identity(i),content='',alt=variants.find(pair=>pair.includes(i))?.filter(k=>k!==i)
  if(tab===1)content=personnelFile(p)
@@ -129,7 +141,7 @@ function person(i,tab){
  if(records.length)content=head('RECORD','개인 레코드')+records.map(e=>link('event/'+e.i,esc(e.title)+' ↗','back')).join('')
  content+='<input id="storyQ" type="search" placeholder="등장한 이야기 제목으로 검색" aria-label="등장 스토리 검색" oninput="moreStories(0)"><label class="mentionsToggle"><input id="includeMentions" type="checkbox" onchange="moreStories(0)"> 이름 언급 후보 포함</label><div id="personList">'+personStories(i)+'</div>'
  }
- return selectPerson(i)+`<div class="split"><aside class="portrait"><div class="portraitCode" aria-hidden="true">${esc(dossier[p]?.[1]||"")}</div>${dossier[p]?.[0]?pic('logo_'+dossier[p][0],'watermark'):''}${pic(st.portraits[p]||(i===16&&st.form?p+'_2':art(i)),'full')}</aside><section>${badge(p,i)}<h1>${names[i]} ${btn('fav('+i+')',icon('star'),st.fav.includes(i)?'gold':'','즐겨찾기 전환')}</h1><div class="operatorEnglish">${esc(DB.cast[i].en||"")}</div>${DB.cast[v].scoped?.length?'<div class="aliasNote">장면별 호칭　'+DB.cast[v].scoped.map(esc).join(' · ')+'</div>':''}${i===16?formSwitch():alt!=null?alt.map(k=>link('person/'+k+'/'+tab,names[k]+' ↗','gold')).join('　'):''}<div class="tabs">${['등장 스토리','파일','관계','일러스트','연표'].map((t,j)=>link('person/'+i+'/'+j,t,tab===j?'on':'')).join('')}</div>${content}</section></div>`
+ return selectPerson(i)+`<div class="split"><aside class="portrait"><div class="portraitCode" aria-hidden="true">${esc(dossier[p]?.[1]||"")}</div>${dossier[p]?.[0]?pic('logo_'+dossier[p][0],'watermark'):''}${pic(st.portraits[p]||(i===16&&st.form?p+'_2':art(i)),'full')}</aside><section>${badge(p,i)}<h1>${names[i]} ${btn('fav('+i+')',icon('star'),st.fav.includes(i)?'gold':'','즐겨찾기 전환')}</h1><div class="operatorEnglish">${esc(DB.cast[i].en||"")}</div>${profileNames(v)}${i===16?formSwitch():alt!=null?alt.map(k=>link('person/'+k+'/'+tab,names[k]+' ↗','gold')).join('　'):''}<div class="tabs">${['등장 스토리','파일','관계','일러스트','연표'].map((t,j)=>link('person/'+i+'/'+j,t,tab===j?'on':'')).join('')}</div>${content}</section></div>`
 }
 function relations(i){
  const v=identity(i),ss=S.filter(s=>s.speakers.has(v)&&s.speakers.size>1)

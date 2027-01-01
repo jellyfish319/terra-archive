@@ -453,3 +453,21 @@ body nav a:focus-visible,main .wrap .spotlight :focus-visible{outline:2px solid 
 body .wrap .lineRail .railTop button{min-width:48px;min-height:48px}
 body[data-view=person] .wrap .tileGrid a{align-self:stretch}
 body[data-view=person] .wrap .tileGrid .portraitCrop{flex:none}
+
+/* Identity metadata and source appearances */
+body .profileNames,body .aliasLooks{display:flex;flex-wrap:wrap;align-items:center;margin:12px 0 16px;gap:8px 20px}
+body .profileNames div{display:flex;align-items:baseline;gap:8px}
+body .profileNames dt,body .aliasLook small{color:var(--secondary);font-size:13px;font-weight:500}
+body .profileNames dd{margin:0;color:var(--ink);font-size:15px;font-weight:600}
+body .aliasLooks{gap:8px}
+body .aliasLooks .aliasLook{display:inline-flex;gap:10px;align-items:center;min-height:52px;padding:5px 14px 5px 5px;border:1px solid var(--edge);border-radius:var(--round);background:var(--surface);color:var(--ink);font-size:14px;font-weight:600;line-height:1.4;text-align:left}
+body .aliasLooks .aliasLook:hover{background:var(--hover);border-color:var(--accent)}
+body .aliasLooks .aliasLook:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+body .aliasLook .opFace{display:block;width:40px;height:40px;flex:none;background-size:cover;background-position:center;border-radius:6px;background-color:var(--wash)}
+body .aliasLook small{display:block;font-size:12px}
+@media(max-width:599px){
+ main .wrap .split .portrait:has(+ section .aliasLooks),main .wrap .split .portrait:has(+ section .aliasLooks) .full{height:160px;min-height:0}
+ main .wrap .split section:has(.aliasLooks) .tabs{margin-top:10px}
+ main .wrap .split .aliasLooks{margin:8px 0}
+ main .wrap .split .profileNames{margin:8px 0}
+}

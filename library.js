@@ -21,7 +21,8 @@ for(const i of cast)for(const key of DB.cast[i].artKeys)artOwners.set(key,identi
 // Crowd sprites may belong to a named character for just one scene.
 function stageOwner(s,n,sprite){
  const base=artBase(sprite)
- return s.stageRoles?.[base]?.find(([a,b])=>a<=n&&n<=b)?.[2]??artOwners.get(base)
+ const scoped=s.stageRoles?.[base]?.find(([a,b])=>a<=n&&n<=b)
+ return scoped?scoped[2]:artOwners.get(base)
 }
 // Joint dialogue counts for both named speakers only when their on-stage art agrees.
 function speakingPair(s,j){
