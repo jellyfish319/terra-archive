@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="reading.css?v=ec2a7efb72">
 <link rel="stylesheet" href="atlas.css?v=82dd930c0d">
 <link rel="stylesheet" href="world.css?v=3ac034c2ca">
-<link rel="stylesheet" href="supplement.css?v=c297c5a9ed"><link rel="stylesheet" href="terminal.css?v=1338106bb8"><link rel="stylesheet" href="console.css?v=95c36b03d0"><link rel="stylesheet" href="archive-shell.css?v=f59b5bea0a"><link rel="stylesheet" href="atlas21.css?v=c54b2465fa"><link rel="stylesheet" href="folio.css?v=d2db321524"><link rel="stylesheet" href="network.css?v=88b86814d4"><link rel="stylesheet" href="reader-room.css?v=54fe3b3cd4"><link rel="stylesheet" href="ingame.css?v=cf1d111873"><script src="console.js?v=9da2b1363c"></script><body><header></header><main><div class="wrap inner" style="max-width:640px;padding-top:14vh">
+<link rel="stylesheet" href="supplement.css?v=c297c5a9ed"><link rel="stylesheet" href="terminal.css?v=1338106bb8"><link rel="stylesheet" href="console.css?v=95c36b03d0"><link rel="stylesheet" href="archive-shell.css?v=f59b5bea0a"><link rel="stylesheet" href="atlas21.css?v=c54b2465fa"><link rel="stylesheet" href="folio.css?v=d2db321524"><link rel="stylesheet" href="network.css?v=88b86814d4"><link rel="stylesheet" href="reader-room.css?v=54fe3b3cd4"><link rel="stylesheet" href="ingame.css?v=bb09be05de"><script src="console.js?v=9da2b1363c"></script><body><header></header><main><div class="wrap inner" style="max-width:640px;padding-top:14vh">
 <small style="color:var(--cyan)">TERRA ARCHIVE</small><h1>테라 기록 보관소</h1>
 <p id="status" role="status"></p>
 <form id="unlock"><input type="password" aria-label="개인 접속 키" placeholder="개인 접속 키" required autocomplete="off"><button class="primary">열기</button></form>
@@ -50,7 +50,7 @@
   if(!await ready)throw Error('access')
   localStorage.setItem(scope,secret)
   message.textContent='불러오는 중…'
-  const scripts=["icons.js?v=296567ff82", "data.js", "archive.js?v=92541f3125", "cues.js", "reader.js?v=ec08f05baf", "insignia.js", "motions.js", "storylines.js", "evidence.js", "library.js?v=a7ed470c43", "features.js?v=0137ccc7ae", "supplement.js?v=649943aaf0", "folio.js?v=94601f4966", "network.js?v=0c3e36dd22", "preferences.js?v=311c1a6e9a", "speakers.js?v=a3b771cf0e", "ingame.js?v=cfc432098e", "world.js?v=02cc9b18a0"].map(src=>new Promise((resolve,reject)=>{
+  const scripts=["icons.js?v=296567ff82", "data.js", "archive.js?v=92541f3125", "cues.js", "reader.js?v=ec08f05baf", "insignia.js", "motions.js", "storylines.js", "evidence.js", "library.js?v=a7ed470c43", "features.js?v=0137ccc7ae", "supplement.js?v=649943aaf0", "folio.js?v=94601f4966", "network.js?v=0c3e36dd22", "preferences.js?v=311c1a6e9a", "speakers.js?v=a3b771cf0e", "peerjs.min.js?v=7604d8c31b", "radio.js?v=f7fb481208", "ingame.js?v=8ddbeb39d7", "world.js?v=02cc9b18a0"].map(src=>new Promise((resolve,reject)=>{
    const s=document.createElement('script');s.async=false;s.src=src;s.onload=resolve;s.onerror=reject;document.body.appendChild(s)
   }))
   await Promise.all(scripts)

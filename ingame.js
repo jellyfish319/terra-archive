@@ -1,25 +1,38 @@
-// Soundtrack sources are always local. The Pages archive contains cue IDs only.
+// Desktop reads its own library. Mobile reuses the device's encrypted music cache.
 const Soundtrack=(()=>{
- const audio=new Audio(),files=new Map()
- let enabled=location.hostname==='terra.example'&&st.bgmEnabled!==false,playing='',url='',gain=1,status=''
+ const audio=new Audio()
  const desktop=()=>location.hostname==='terra.example'||location.protocol==='file:'
+ let enabled=location.hostname==='terra.example'&&st.bgmEnabled!==false,playing='',gain=1,status=''
+ let ctx,level,source,device,opening,saveError='',generation=0,started=false
  const volume=()=>Math.min(1,Math.max(0,Number(st.bgmVolume??.5)))
- const setVolume=()=>{audio.volume=Math.min(1,Math.max(0,gain*volume()))}
+ function setVolume(){
+  audio.volume=Math.min(1,Math.max(0,gain*volume()))
+  if(level)level.gain.value=audio.volume
+ }
  function paint(){
-  const active=$('.stageMusic')
-  active?.setAttribute('aria-pressed',String(enabled))
+  $('.stageMusic')?.setAttribute('aria-pressed',String(enabled))
   const toggle=$('#musicToggle')
-  if(toggle){
-   toggle.textContent=enabled?'끄기':'켜기'
-   toggle.setAttribute('aria-pressed',String(enabled))
-   $('#musicState').textContent=status
-  }
+  if(!toggle)return
+  toggle.textContent=enabled?'끄기':'켜기'
+  toggle.setAttribute('aria-pressed',String(enabled))
+  $('#musicState').textContent=status
+  const cache=$('#cacheMusic')
+  if(!cache)return
+  const done=device&&device.count===device.total
+  cache.disabled=!device||done
+  cache.textContent=done?'저장 완료':device?.busy?'저장 중지':started?'이어서 저장':'전체 저장'
+  $('#cacheStatus').textContent=saveError||(done?'이 기기에 저장됨':started&&device?'저장 '+(device.count?Math.max(1,Math.floor(100*device.count/device.total)):0)+'%':'약 754MB')
+ }
+ const issue=e=>e.name==='QuotaExceededError'?'기기 저장 공간을 확인하세요.':e.message==='access'?'개인 접속 키로 다시 열어 주세요.':'PC에서 음악 동기화를 실행한 뒤 다시 시도하세요.'
+ async function library(){
+  if(!opening)opening=ArchiveRadio.library()
+  try{device=await opening;return device}finally{opening=null;paint()}
  }
  function reset(){
-  playing='';audio.onended=audio.onerror=null;audio.pause()
+  generation++;playing=''
+  audio.onended=audio.onerror=null;audio.pause()
   audio.removeAttribute('src');audio.load()
-  if(url)URL.revokeObjectURL(url)
-  url=''
+  if(source){source.onended=null;source.stop();source.disconnect();source=null}
  }
  function sync(){
   const table=sceneCues.audio[cur.num]
@@ -37,35 +50,44 @@ const Soundtrack=(()=>{
   gain=v;setVolume()
   if(id===playing){paint();return}
   reset();playing=id
-  function play(track,repeat){
-   if(url)URL.revokeObjectURL(url)
-   url=''
-   const file=files.get(track)
-   if(!track||(!desktop()&&!file)){
-    if(!repeat&&loop&&files.has(loop))return play(loop,true)
-    status='이 구간의 음원이 연결되지 않았습니다.';paint();return
-   }
-   const src=file?(url=URL.createObjectURL(file)):'bgm/'+encodeURIComponent(track)+'.mp3'
-   audio.src=src;audio.loop=repeat
-   audio.onended=()=>{if(playing===id&&loop)play(loop,true)}
-   audio.play().then(()=>{
-    if(playing===id){status='재생 중';paint()}
-   }).catch(e=>{
-    if(playing!==id||e.name==='AbortError')return
-    if(e.name==='NotAllowedError'){enabled=false;reset();status='재생하려면 켜기를 누르세요.'}
-    else if(!repeat&&loop)return play(loop,true)
-    else status='음원을 재생할 수 없습니다.'
+  const ticket=generation
+  status='불러오는 중…';paint()
+  async function play(track,repeat){
+   try{
+    if(desktop()){
+     audio.src='bgm/'+encodeURIComponent(track)+'.mp3';audio.loop=repeat
+     audio.onended=()=>{if(ticket===generation&&loop)play(loop,true)}
+     await audio.play()
+    }else{
+     const db=device||await library()
+     const buffer=await ctx.decodeAudioData(await db.read(track))
+     if(ticket!==generation)return
+     source=ctx.createBufferSource();source.buffer=buffer;source.loop=repeat
+     source.connect(level)
+     source.onended=()=>{if(ticket===generation&&!repeat&&loop)play(loop,true)}
+     source.start()
+     if(!repeat&&loop)db.read(loop).then(paint,()=>{})
+    }
+    if(ticket===generation){status='재생 중';paint()}
+   }catch(e){
+    if(ticket!==generation||e.name==='AbortError')return
+    if(desktop()&&!repeat&&loop&&e.name!=='NotAllowedError')return play(loop,true)
+    enabled=false;reset()
+    status=e.name==='NotAllowedError'?'재생하려면 켜기를 누르세요.':desktop()?'음원을 재생할 수 없습니다.':issue(e)
     paint()
-   })
+   }
   }
   play(intro||loop,!intro)
  }
  function menu(){
   openBox(`<section class="audioPanel"><h2>배경 음악</h2><div><button id="musicToggle" class="primary"></button><input type="range" id="musicGain" min="0" max="100" value="${Math.round(volume()*100)}" aria-label="음량"><output></output></div>
-  ${desktop()?'':'<label>기기에서 BGM 폴더 연결<input type="file" webkitdirectory multiple accept="audio/*"></label><small>PC의 Terra Archive → web → bgm 폴더를 선택하세요. 음원은 이 창에서만 사용됩니다.</small>'}
-  <p role="status" id="musicState"></p></section>`)
+  <p role="status" id="musicState"></p>
+  ${desktop()?'':'<div class="cacheLine"><button id="cacheMusic"></button><span id="cacheStatus"></span></div>'}</section>`)
   $('#musicToggle').onclick=()=>{
-   if(!desktop()&&!files.size)return $('.audioPanel input[type=file]').click()
+   if(!desktop()&&!enabled){
+    if(!ctx){ctx=new AudioContext();level=ctx.createGain();level.connect(ctx.destination)}
+    ctx.resume().catch(()=>{})
+   }
    enabled=!enabled;st.bgmEnabled=enabled;save();sync()
   }
   const slider=$('#musicGain')
@@ -75,12 +97,15 @@ const Soundtrack=(()=>{
   }
   slider.onchange=save
   slider.oninput()
-  const picker=$('.audioPanel input[type=file]')
-  if(picker)picker.onchange=()=>{
-   files.clear()
-   for(const f of picker.files)if(/\.(mp3|ogg|m4a|wav)$/i.test(f.name))files.set(f.name.replace(/\.[^.]+$/,'').toLowerCase(),f)
-   reset();enabled=!!files.size;sync()
-   if(!enabled){status='재생할 수 있는 파일이 없습니다.';paint()}
+  if(!desktop()){
+   if(!device)library().catch(e=>{saveError=issue(e);paint()})
+   $('#cacheMusic').onclick=async()=>{
+    saveError='';started=true
+    if(!device.busy)navigator.storage?.persist?.().catch(()=>{})
+    try{const job=device.sync(paint);paint();await job}
+    catch(e){saveError=issue(e)}
+    paint()
+   }
   }
   paint()
  }

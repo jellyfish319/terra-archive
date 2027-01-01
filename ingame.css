@@ -51,7 +51,11 @@ body.hideGame .gameBar,body.hideGame .stage :is(.dialogue,.showScene){visibility
 .gameMenu button,.storyLog button{color:var(--ink);background:var(--surface);justify-content:flex-start;text-align:left;border-radius:8px;min-height:48px}
 .audioPanel>div{display:flex;align-items:center;gap:14px}
 .audioPanel input{min-width:0;max-width:100%;flex:1;accent-color:var(--accent)}
-.audioPanel label{display:grid;gap:10px}
+.audioPanel p{margin:0;overflow-wrap:anywhere;word-break:keep-all}
+.audioPanel p:empty{display:none}
+.audioPanel .cacheLine{border-top:1px solid var(--line);padding-top:12px;flex-wrap:wrap;font-size:var(--font-small)}
+.audioPanel .cacheLine span{flex:1;min-width:8ch;word-break:keep-all}
+.audioPanel button{min-height:48px}
 .audioPanel output{min-width:4ch}
 .storyLog small{color:var(--secondary);font-size:var(--font-small);margin-left:10px}
 .storyLog>div{display:grid;gap:4px;overflow-y:auto;max-height:calc(80dvh - 90px);overscroll-behavior:contain}
