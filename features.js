@@ -329,9 +329,9 @@ function draw(){
   const body=decision?'<div class="decisions">'+decision.map(([,label],k)=>`<button aria-pressed="${choiceAt(n)===decision[k][0]}" onclick="pick(${n},${k})">${esc(label)}</button>`).join('')+'</div>':speaker+esc(t)
   const portrait=i==null||scene||joined||decision?'':`<a href="#person/${i}" aria-label="${esc(w)}">${face(i)}</a>`
   const player=filmAt(s,n),after=s.videos?.some(v=>v[0]===n&&v[2]==='after')
-  return (after?'':player)+(insertCG?pic(img,'cg'):'')+`<article id="l${n}" class="${decision?'decision':w?'spoken':'narr'}${joined?' joined':''}">${portrait}<div>${body}</div>${btn('note('+n+')',icon('bookmark'),mark(s,n) in st.marks?'gold':'','문장 저장')}</article>`+(after?player:'')
+  return (after?'':player)+(insertCG?pic(img,'cg'):'')+`<article ${scene?'data-scroll-region aria-live="polite"':''} id="l${n}" class="${decision?'decision':w?'spoken':'narr'}${joined?' joined':''}">${portrait}<div>${body}</div>${btn('note('+n+')',icon('bookmark'),mark(s,n) in st.marks?'gold':'','문장 저장')}</article>`+(after?player:'')
  }
- $('#page').innerHTML=stageOn()?`<div class="stage" style="background-image:${r[2]?'url('+r[2]+'.webp)':s.videos&&!r[1]&&covers[s.e]?'url('+covers[s.e]+'.webp)':'none'}">${figures(r)}<div>${para(r,line)}<footer>${btn('turn(line-1)','← 이전')}${nextLine(line+1,1)<s.lines.length?btn('turn(line+1)','다음 →','primary'):end}</footer></div></div>`:`<div class="paper"><div class="chapterHero" style="--chapter:${covers[s.e]?'url('+covers[s.e]+'.webp)':'none'}"><small>${esc(titles[s.e])}</small><h1>${esc(s.title)}</h1><span>${esc(s.code)}　${esc(s.tag)}　 /　약 ${s.minutes}분</span></div>${s.lines.map(para).join('')}${end}</div>`
+ $('#page').innerHTML=stageOn()?`<div class="stage" style="background-image:${r[2]?'url('+r[2]+'.webp)':s.videos&&!r[1]&&covers[s.e]?'url('+covers[s.e]+'.webp)':'none'}">${figures(r)}<div class="dialogue" data-scroll-region>${para(r,line)}${sceneFoot(end)}</div></div>`:`<div class="paper"><div class="chapterHero" style="--chapter:${covers[s.e]?'url('+covers[s.e]+'.webp)':'none'}"><small>${esc(titles[s.e])}</small><h1>${esc(s.title)}</h1><span>${esc(s.code)}　${esc(s.tag)}　 /　약 ${s.minutes}분</span></div>${s.lines.map(para).join('')}${end}</div>`
  if(!stageOn())prepareChapters()
  mountFilms()
 }
@@ -339,7 +339,7 @@ function read(s,n){
  cur=s;line=Math.min(s.lines.length-1,n??st.pos[s.id]??0)
  if(!visible(line)){let [d,refs]=s.lines[line][5];st.choices[mark(cur,d)]=refs[0]}
  st.history=[s.id,...st.history.filter(x=>x!==s.id)]
- main.innerHTML=`<div class="readbar">${link('event/'+s.e,icon('arrow-left')+s.code)}<b id="pct"></b>${btn('contextInfo()',icon('library'),'','장면 정보와 목차')}${(s.rich??E[s.e].rich)?btn('changeMode()',stageOn()?'소설 모드':'장면 모드'):''}${btn('font(-2)','가−')}${btn('font(2)','가＋')}${stageOn()?'':themeBar()}</div><div id="page"></div>`
+ main.innerHTML=readBar(s)
  position(line);draw();stylePage();if(line&&!stageOn())turn(line);else window.scrollTo(0,0)
 }
 let graphObserver

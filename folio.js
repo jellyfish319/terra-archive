@@ -12,7 +12,7 @@ function folioHeader(logo){
  <input type="search" name="term" aria-label="통합 검색" placeholder="스토리, 인물, 대사 검색" value="${route==='find'?esc(query):''}">
  <button aria-label="검색">${icon('search')}</button></form>
  <div class="tools">${quick}<a href="#find" aria-label="통합 검색" class="mobileFind">${icon('search')}</a>
- ${btn('tone()','','changeTone','화면 테마')}${btn('settings()',icon('settings-2'),'','환경 설정')}
+ ${btn('settings()',icon('settings-2'),'','환경 설정')}
  ${btn('openIndex()',shellIcon('M3 5h18M3 12h18M3 19h18'),'openIndex','전체 메뉴')}</div></div>
  <nav class="dock" aria-label="빠른 이동">${navHTML}${link('find',icon('search')+'<span>검색</span>',route==='find'?'on':'')}</nav>`
 }

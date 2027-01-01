@@ -1,0 +1,224 @@
+/* Reader palette. Use the same tokens in the settings sample and the actual page. */
+@font-face{font-family:TerraSerif;src:url(fonts/NanumMyeongjo-Regular.ttf) format("truetype");font-weight:400;font-display:swap}
+@font-face{font-family:TerraSerif;src:url(fonts/NanumMyeongjo-Bold.ttf) format("truetype");font-weight:700;font-display:swap}
+[data-paper]{
+ --page-bg:#fcfdff;--page-text:#182136;--page-sub:#56617a;--page-accent:#3659aa;--page-btn:#1d2941;--page-on:#fff;
+ --page-edge:color-mix(in srgb,var(--page-text) 14%,transparent);
+ --page-fill:color-mix(in srgb,var(--page-accent) 9%,var(--page-bg));
+}
+[data-paper=night],html[data-skin=night] :is(main,.readbar)[data-paper=auto],html[data-skin=night] main #page[data-paper=auto],#preferences[data-tone=night] [data-paper=auto]{
+ --page-bg:#171c28;--page-text:#f3f5fc;--page-sub:#bdc6dc;--page-accent:#b0c6ff;--page-btn:#ccdcff;--page-on:#17203a
+}
+[data-paper=slate]{--page-bg:#353c4a;--page-text:#fff;--page-sub:#d6ddeb;--page-accent:#c7d8ff;--page-btn:#e2eaff;--page-on:#212a3b}
+[data-paper=sepia]{--page-bg:#f3ecdf;--page-text:#342d23;--page-sub:#66594c;--page-accent:#844922;--page-btn:#624933;--page-on:#fff}
+body[data-view=read] #page[data-paper]{
+ --sheet:var(--page-bg);--ink:var(--page-text);--sub:var(--page-sub);--speaker:var(--page-accent);--g:var(--page-accent);--accent:var(--page-accent);
+ background:var(--sheet);color:var(--ink)
+}
+body[data-view=read] main .readbar{
+ position:sticky;z-index:4;display:flex;align-items:center;justify-content:flex-start;flex-wrap:nowrap;gap:12px;
+ padding:6px max(16px,calc((100vw - 1480px)/2));background:var(--page-bg);color:var(--page-text);
+ border:0;box-shadow:0 1px 0 var(--page-edge);font-size:1rem;line-height:1.45
+}
+body[data-view=read] main .readbar:after{bottom:0;background:var(--page-accent)}
+body[data-view=read] main .readbar :is(a,button){color:inherit;width:auto;min-height:48px;padding:0 12px;gap:10px;justify-content:center;border-radius:12px;font-size:.94rem}
+body[data-view=read] main .readbar :is(a,button):hover{background:var(--page-fill);color:var(--page-accent)}
+.readExit strong{font-weight:740;white-space:nowrap}
+.readTitle{color:var(--page-sub);padding-left:18px;border-left:1px solid var(--page-edge);text-overflow:ellipsis;white-space:nowrap;overflow:hidden;min-width:0}
+body[data-view=read] main .readbar #pct{width:auto;font-size:.84rem;color:var(--page-accent);background:var(--page-fill);border-radius:20px;margin:0;padding:4px 10px}
+.readActions{display:flex;gap:4px;margin-left:auto;align-items:center}
+body[data-view=read] main .readbar .swapView{font-weight:630;padding-inline:16px;color:var(--page-accent);background:var(--page-fill);margin-right:6px}
+body[data-view=read] main .readbar .swapView:hover{box-shadow:inset 0 0 0 1px var(--page-accent)}
+body[data-view=read] #page[data-paper] article,#typeSample .sampleLine{
+ font:var(--weight) var(--reading)/var(--leading) var(--prose);letter-spacing:0;white-space:pre-line;overflow-wrap:anywhere;word-break:keep-all;color:var(--page-text)
+}
+body[data-view=read] #page article :is(b,a.gold),#typeSample .sampleLine b{
+ font:700 .94rem/1.55 var(--font-family);color:var(--page-accent);letter-spacing:0;display:block;width:fit-content;margin-bottom:6px
+}
+body[data-view=read] #page .paper article :is(b,a.gold){font-size:max(.88em, .94rem)}
+body[data-view=read] #page .paper{margin-inline:auto}
+#typeSample[data-sample="0"] .sampleLine.noSpeaker{color:var(--page-sub)}
+body[data-view=read] #page .stage .dialogue .decisions button{opacity:1}
+@media(max-width:650px){
+ body[data-view=read] #page .paper article.spoken:has(>a) a.gold{display:flex;align-items:center;min-height:46px}
+}
+body[data-view=read] #page .decisions button{opacity:1;color:var(--page-text);background:var(--page-fill);border:1px solid var(--page-edge);font:inherit;min-height:48px;padding:8px 16px}
+body[data-view=read] #page .decisions button:is(:hover,[aria-pressed=true]){color:var(--page-accent);border-color:currentColor;outline-color:currentColor}
+body[data-view=read] #page .decisions button[aria-pressed=true]:before{content:'✓'}
+body[data-view=read] #page :is(.stage,.paper) button.primary{background:var(--page-btn);color:var(--page-on);border-radius:14px;min-height:48px}
+body[data-view=read] #page button.primary:hover{filter:brightness(1.14)}
+body[data-view=read] #page article button.gold{color:var(--page-accent)}
+body[data-view=read] #page article button.gold svg{fill:currentColor}
+body[data-view=read] main :focus-visible{outline-color:var(--page-accent)}
+/* Let the stage fill the remaining viewport. Keep control placement stable across short lines. */
+body[data-view=read]:has(.stage){height:100dvh}
+body[data-view=read] :is(main,#page):has(.stage){min-height:0}
+body[data-view=read] #page .stage{
+ padding:0;min-height:0;max-height:none;align-items:flex-end;justify-content:center;overflow:clip;
+ background-color:#242c3a;color:var(--page-text);--g:var(--page-accent)
+}
+body[data-view=read] #page .stage>div.dialogue{
+ display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:24px;
+ width:min(calc(100% - 64px),1080px);margin-bottom:max(28px,env(safe-area-inset-bottom));
+ padding:22px 26px 22px 32px;background:var(--page-bg);color:var(--page-text);
+ border:1px solid var(--page-edge);border-radius:22px;box-shadow:0 8px 32px #0b152635;
+ max-height:80%;overflow-y:auto;overscroll-behavior:contain
+}
+body[data-view=read] #page .dialogue article{
+ gap:12px;min-width:0;align-items:start;min-height:78px;padding:0;border:none;
+ max-height:42dvh;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin
+}
+body[data-view=read] #page .dialogue article>div{min-width:0;margin-block:auto}
+body[data-view=read] #page .dialogue article>button{border-radius:50%;opacity:1;color:var(--page-sub)}
+body[data-view=read] #page .dialogue article>button:is(:hover,.gold){background:var(--page-fill);color:var(--page-accent)}
+body[data-view=read] #page .dialogue footer{border:0;border-left:1px solid var(--page-edge);margin:0;padding:0 0 0 22px;font-size:.95rem;gap:8px;justify-content:flex-end}
+body[data-view=read] #page .dialogue footer button{border-radius:50px;background:var(--page-fill);color:var(--page-text);padding:0 12px;gap:8px;min-height:48px}
+body[data-view=read] #page .dialogue footer button.primary{padding:8px 20px;background:var(--page-btn);color:var(--page-on);border-radius:50px;max-width:16em}
+body[data-view=read] #page .dialogue footer button svg{fill:none;width:18px}
+.dialogue footer button:disabled{opacity:.38;cursor:default}
+.dialogue .sceneIndex{color:var(--page-sub);font-size:.85rem;font-variant-numeric:tabular-nums;margin-right:10px;white-space:nowrap}
+.dialogue .sceneIndex span{padding:0 3px}
+body[data-view=read] #page .stage:has(.clipBox) .dialogue,body[data-view=read] #page .stage:has(.decision) .dialogue{grid-template-columns:minmax(0,1fr);gap:12px}
+body[data-view=read] #page .stage:has(.clipBox) .dialogue{max-height:96%}
+body[data-view=read] #page .stage:has(.clipBox,.decision) .dialogue footer{border-left:0;padding:0}
+body[data-view=read] #page .stage>img.actor{height:99%}
+@media(max-width:700px),(max-aspect-ratio:13/10){
+ body[data-view=read] #page .stage>img.actor{height:76%}
+ body[data-view=read] #page .stage>img.left{left:0;object-position:-10vw 40%}
+ body[data-view=read] #page .stage>img.right{left:auto;right:0;object-position:calc(100% + 10vw) 40%}
+}
+@media(max-width:959px){
+ body[data-view=read] #page .stage>div.dialogue{grid-template-columns:minmax(0,1fr);gap:16px;margin-bottom:max(16px,env(safe-area-inset-bottom));width:calc(100% - 32px);padding:20px}
+ body[data-view=read] #page .dialogue footer{border-left:0;border-top:1px solid var(--page-edge);padding:12px 0 0}
+ body[data-view=read] #page .stage:has(.clipBox,.decision) .dialogue footer{padding-top:12px}
+ body[data-view=read] #page .dialogue .sceneIndex{margin-right:auto}
+ body[data-view=read] #page .dialogue article{min-height:66px;gap:6px}
+ body[data-view=read] #page .dialogue article>button{min-width:48px}
+}
+@media(max-width:660px){
+ body[data-view=read] main .readbar{gap:6px;padding:4px 8px}
+ .readTitle{display:none}
+ body[data-view=read] main .readbar :is(a,button){gap:6px;padding-inline:4px}
+ body[data-view=read] main .readbar .swapView{padding-inline:10px;margin:0}
+ .readActions{gap:0}
+ body[data-view=read] main .readbar #pct{padding-inline:6px}
+ .readExit{min-width:0}
+ .readExit strong{white-space:normal;font-size:.84rem;overflow-wrap:anywhere}
+ body[data-view=read] #page .stage>div.dialogue{width:calc(100% - 20px);padding:16px;margin-bottom:max(10px,env(safe-area-inset-bottom));border-radius:18px;gap:12px}
+ body[data-view=read] #page .dialogue footer button.primary{padding-inline:16px;max-width:52%}
+ body[data-view=read] #page .dialogue .sceneIndex{white-space:normal;min-width:0}
+}
+@media(max-width:520px){
+ body[data-view=read] main .readbar .swapView span{display:none}
+ body[data-view=read] main .readbar .swapView{border-radius:50%}
+}
+@media(max-height:520px){
+ body[data-view=read] main .readbar{padding-block:0}
+ body[data-view=read] #page .stage>div.dialogue{width:calc(100% - 24px);margin-bottom:8px;padding:10px 16px;gap:12px;grid-template-columns:minmax(0,1fr) auto}
+ body[data-view=read] #page .dialogue article{min-height:48px;max-height:38dvh}
+ body[data-view=read] #page .dialogue footer{border:0;padding:0}
+ body[data-view=read] #page .dialogue .sceneIndex{display:none}
+}
+/* Settings. The preview stays visible while the controls scroll independently. */
+html:has(dialog[open] #preferences){overflow:hidden}
+body dialog:has(#preferences){
+ width:min(920px,calc(100% - 32px));max-width:none;max-height:none;
+ padding:0;border:0;box-shadow:0 18px 60px #060f2438;border-radius:22px;background:var(--base);color:var(--ink)
+}
+body dialog:has(#preferences)>.close{position:absolute;top:14px;right:16px;float:none;border-radius:50%;color:var(--secondary)}
+#preferences{display:grid;grid-template-rows:auto minmax(0,1fr) auto;max-height:calc(100dvh - 32px);font-size:1rem;line-height:1.5}
+#preferences [hidden]{display:none}
+#preferences button{padding:8px 14px;color:var(--ink);font-weight:550;background:var(--surface);gap:6px;border-radius:12px;font-size:.94rem}
+#preferences button:hover:not(:disabled){color:var(--accent);background:var(--accent-bg)}
+#preferences :focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+#preferences button:disabled{opacity:.42;cursor:default}
+#preferences .prefHead,#preferences .prefFoot,#preferences .prefRow,#preferences .sizeControl{display:flex;align-items:center;gap:12px;justify-content:space-between}
+#preferences .prefHead{justify-content:flex-start;gap:28px;padding:14px 68px 14px 26px;border-bottom:1px solid var(--edge)}
+#preferences .prefHead h2{font-size:1.26rem;letter-spacing:-.04em}
+#preferences .optionSet{display:flex;gap:4px;border-radius:14px;background:var(--wash);padding:3px;min-width:0}
+#preferences .optionSet button{flex:1;white-space:nowrap;background:transparent;color:var(--secondary);padding:6px 16px;border-radius:11px;font-size:.9rem}
+#preferences .optionSet button[aria-pressed=true]{background:var(--base);box-shadow:0 1px 5px #0b193315;color:var(--accent);font-weight:730}
+#preferences .prefContent{display:grid;grid-template-columns:minmax(0,1fr) minmax(390px,46%);min-height:0;min-width:0}
+#preferences .prefPreview{background:var(--surface);display:flex;flex-direction:column;gap:18px;padding:22px 26px 28px;min-height:0}
+#preferences .prefControls,#preferences #generalPrefs{padding:24px 26px;min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#preferences .prefControls{display:flex;flex-direction:column;gap:18px;border-left:1px solid var(--edge)}
+#preferences .prefControls>div{flex:none}
+#preferences .prefControls strong,#preferences label{font-weight:650}
+#preferences .prefRow .optionSet button{padding-inline:13px}
+#preferences #themeDesc{color:var(--secondary);font-size:.82rem}
+#preferences .paperSet{padding:0;background:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(max(48px,2.6rem),1fr));gap:8px;margin-top:10px}
+#preferences .paperSet button{display:grid;gap:6px;white-space:normal;min-width:0;grid-template-columns:100%;font-size:.82rem;padding:0 0 4px}
+#preferences .paperSet i{font:650 1.12rem/1.4 var(--font-family);display:grid;place-items:center;background:var(--page-bg);color:var(--page-text);border-radius:12px;border:1px solid var(--edge);height:52px}
+#preferences .paperSet button[aria-pressed=true]{background:none;box-shadow:none}
+#preferences .paperSet button[aria-pressed=true] i{border-color:var(--accent);outline:2px solid var(--accent);outline-offset:1px}
+#preferences .fontSet{margin-top:10px}
+#preferences .fontSet button{padding-inline:6px}
+#preferences .fontSet button[data-value=serif]{font-family:TerraSerif,serif}
+#preferences .fontSet button[data-value=system]{font-family:system-ui,sans-serif}
+#preferences .sizeControl{margin-top:6px}
+#preferences output{color:var(--accent);font-weight:700;font-variant-numeric:tabular-nums}
+#preferences .sizeControl button{font-size:1.15rem;padding:0;background:var(--wash)}
+#preferences .sizeControl input{flex:1;min-width:0;height:48px;padding:0;margin:0;accent-color:var(--accent);background:none;cursor:pointer}
+#preferences .prefFoot{padding:14px 24px;border-top:1px solid var(--edge);justify-content:flex-end;gap:8px}
+#preferences #resetReading{margin-right:auto;background:none;color:var(--secondary);padding-inline:6px}
+#preferences #applyReading{background:var(--cta);color:var(--cta-text);padding-inline:28px}
+#preferences #applyReading:hover{filter:brightness(1.14)}
+#typeSample{flex:1 1 auto;overflow:auto;overscroll-behavior:contain;min-height:0;height:0;border-radius:16px;box-shadow:0 0 0 1px var(--edge);background:var(--page-bg);scrollbar-width:thin}
+#typeSample .sampleArt{position:relative;background:#212a3c center/cover;height:58%;overflow:hidden}
+#typeSample .sampleArt img{position:absolute;inset:4% 0 auto;width:100%;height:96%;object-fit:contain;object-position:center top}
+#typeSample .sampleArt img.left{object-position:4% top}
+#typeSample .sampleArt img.right{object-position:96% top}
+#typeSample .sampleLine{padding:24px}
+#typeSample[data-sample="0"] .sampleArt{display:none}
+#typeSample[data-sample="0"] .sampleLine{padding:40px 28px}
+#typeSample[data-sample="0"] .sampleLine b{font-size:max(.88em,.94rem)}
+#generalPrefs .prefRow,#generalPrefs .effectOptions{margin-bottom:16px;flex-wrap:wrap}
+#generalPrefs .backupRow{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+#generalPrefs h3{font-size:1.08rem;margin:24px 0 12px}
+#generalPrefs input{padding:8px;max-width:100%;font-size:.88rem;background:var(--wash);border-radius:8px;display:block}
+#generalPrefs label,#generalPrefs select{max-width:100%;min-width:0}
+#generalPrefs p{font-size:.9rem;color:var(--secondary)}
+@media(max-width:799px){
+ body dialog:has(#preferences){width:min(560px,100% - 16px);border-radius:18px}
+ #preferences{max-height:calc(100dvh - 16px)}
+ #preferences .prefContent{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,min(32dvh,284px)) minmax(0,1fr)}
+ #preferences .prefHead{padding:10px 56px 10px 16px;gap:14px}
+ #preferences .prefHead h2{font-size:1.1rem}
+ body dialog:has(#preferences)>.close{top:12px;right:6px}
+ #preferences .prefHead .optionSet button,#preferences .prefRow .optionSet button{padding-inline:9px}
+ #preferences .prefControls,#preferences #generalPrefs{padding:16px;border-left:0;gap:16px}
+ #preferences .prefPreview{gap:8px;padding:8px 16px 14px;border-bottom:1px solid var(--edge)}
+ #preferences .prefFoot{padding:10px 14px max(10px,env(safe-area-inset-bottom))}
+ #preferences #applyReading{padding-inline:20px}
+ #typeSample .sampleArt{height:clamp(38px,calc(100% - 6 * var(--reading)),50%)}
+ #typeSample .sampleLine,#typeSample[data-sample="0"] .sampleLine{padding:12px 16px}
+ #preferences .prefRow{gap:6px}
+}
+@media(max-width:379px){
+ #preferences .prefHead{gap:6px;padding-left:10px}
+ #preferences .prefHead .optionSet button,#preferences .prefRow .optionSet button{padding-inline:4px}
+ #preferences .prefControls,#preferences #generalPrefs,#preferences .prefFoot{padding-inline:10px}
+ #preferences .prefFoot button{padding-inline:10px;font-size:.875rem}
+ #preferences .fontSet button{padding-inline:2px;font-size:.85rem}
+ #preferences .paperSet button{font-size:.78rem}
+}
+@media(max-height:520px){
+ body dialog:has(#preferences){max-height:calc(100dvh - 16px);overflow-y:auto}
+ #preferences{max-height:none}
+ #preferences .prefContent{grid-template-rows:auto}
+ #preferences .prefPreview{min-height:220px}
+ #preferences .prefFoot{position:sticky;bottom:0;background:var(--base)}
+}
+
+@media(max-width:520px){
+ #preferences .prefFoot{padding:8px;gap:6px}
+ #preferences .prefFoot button,#preferences #applyReading{padding-inline:8px;font-size:min(.94rem,5vw);white-space:nowrap}
+ #preferences .prefHead{padding-left:14px;gap:8px}
+ #preferences .prefHead h2{font-size:min(1.1rem,6.5vw)}
+ #preferences .optionSet button{font-size:min(.92rem,5.5vw)}
+ #preferences .prefRow{flex-wrap:wrap}
+ #preferences .prefPreview .prefRow strong{font-size:min(1rem,6vw)}
+ #preferences .prefPreview .optionSet button{padding-inline:6px}
+ #preferences .prefPreview{padding-inline:12px}
+ #preferences .prefControls>.prefRow .optionSet{margin-left:auto}
+}

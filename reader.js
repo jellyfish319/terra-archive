@@ -7,7 +7,7 @@ const art=(i,v=1)=>DB.cast[i].npc?(DB.cast[i].portrait||DB.people[i]):DB.people[
 const link=(url,t,c='')=>`<a class="${c}" href="#${url}">${t}</a>`
 const btn=(doit,t,c='',label='')=>`<button class="${c}" onclick="${doit}" ${label?'aria-label="'+label+'" title="'+label+'"':''}>${t}</button>`
 const head=(en,t)=>`<div class="heading"><h2>${t}</h2><small>${en}</small></div>`
-const st=Object.assign({pos:{},done:{},marks:{},fav:[],size:19,mode:0,theme:0},JSON.parse(localStorage.terra||'{}'))
+const st=Object.assign({pos:{},done:{},marks:{},fav:[],size:19,mode:0,theme:4},JSON.parse(localStorage.terra||'{}'))
 delete st.protect
 const save=()=>{st.favoriteIds=st.fav.map(i=>DB.people[i]).filter(Boolean);localStorage.terra=JSON.stringify(st)}, list=i=>chapters[i]||[], idx=s=>s.num
 const count=i=>list(i).filter(s=>st.done[s.id]).length
@@ -21,13 +21,6 @@ function transitions(enabled,force=false){
  TerminalUI.configure(st)
  save()
 }
-function settings(){
- const motion=st.quiet?'off':st.forceMotion?'on':'system'
- openBox(head('SETTINGS','환경 설정')+`<div class="effectOptions">
- <label class="motionSwitch">화면 전환 효과<select onchange="transitions(this.value!=='off',this.value==='on')">
- ${[['system','기기 설정 따르기'],['on','항상 켜기'],['off','끄기']].map(([k,t])=>`<option value="${k}" ${k===motion?'selected':''}>${t}</option>`).join('')}</select></label>
- <button id="previewMotion" onclick="previewMotion()" ${TerminalUI.enabled()?'':'disabled'}>미리 보기</button></div>
- <div id="effectSample" aria-hidden="true"></div>`+updatePanel()+`<h3>리소스 정보</h3><p>한국 PC 설치본 · 대사 ${S.length}편, 삽화 및 배경<br>ArknightsAssets / kr · 장면 목록, 인사 파일, 모듈<br>비공식 개인용 자료실 · © Hypergryph / Yostar</p>`+btn('backup()','기록 내보내기')+`<label>기록 복원 <input type="file" accept=".json" onchange="restore(this)"></label>`)}
 function backup(){let a=document.createElement('a');a.download='terra.json';a.href=URL.createObjectURL(new Blob([JSON.stringify(st)]));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500)}
 function previewMotion(){
  $('#effectSample').innerHTML='<i></i><i></i><i></i><i></i>'
@@ -36,18 +29,6 @@ async function restore(el){try{let x=JSON.parse(await el.files[0].text());if(x.p
 const shellIcon=path=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`
 const dayIcon=shellIcon('M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0')
 const nightIcon=shellIcon('M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z')
-function tone(){
- const night=document.documentElement.dataset.skin==='night'
- document.documentElement.dataset.skin=night?'day':'night'
- localStorage.terraSkin=document.documentElement.dataset.skin
- setToneLabel()
-}
-function setToneLabel(){
- const night=document.documentElement.dataset.skin==='night',el=$('.changeTone')
- el.innerHTML=night?dayIcon:nightIcon
- el.title=night?'밝은 화면':'어두운 화면'
- el.setAttribute('aria-label',el.title)
-}
 function navLinks(){
  return nav.map(([p,t,n])=>{
   const selected=route===p||(p==='library'&&['event','read'].includes(route))
@@ -58,7 +39,6 @@ function bar(){
  document.body.dataset.view=route||'home'
  const logo=link('',`<svg viewBox="0 0 48 48" class="crest" aria-hidden="true"><path fill="currentColor" d="M24 1 46 41H2zm0 9L10 37h28Z" fill-rule="evenodd"/><path fill="currentColor" d="m24 14 3 9 9-3-7 9-5 15-5-15-7-9 9 3Z"/></svg><span>TERRA <strong>ARCHIVE</strong></span>`,'brand')
  $('header').innerHTML=folioHeader(logo)
- setToneLabel()
 }
 function faceSource(i){
  const {npc,focus}=DB.cast[i]
@@ -83,19 +63,7 @@ function contextInfo(){
 function note(n){let key=mark(cur,n);openBox(head('BOOKMARK','문장 저장')+`<p>${esc(cur.lines[n][1])}</p><textarea placeholder="메모를 남겨보세요">${esc(st.marks[key])}</textarea>`+btn('record('+n+',true)','저장','primary')+(key in st.marks?btn('record('+n+',false)','삭제'):''))}
 function record(n,add){let key=mark(cur,n);if(add)st.marks[key]=$('textarea').value;else delete st.marks[key];save();dlg.close();document.getElementById('l'+n)?.querySelector(':scope>button')?.classList.toggle('gold',add)}
 function position(n){line=n;st.pos[cur.id]=n;st.last=cur.id;save();$('#pct').textContent=Math.round(100*(n+1)/cur.lines.length)+'%';$('.readbar').style.setProperty('--pct',$('#pct').textContent)}
-// Preserve the saved IDs of the original three reading themes.
-const themes=[[0,'야간','#13171c'],[3,'회색','#353e47'],[2,'백색','#f7f8f9'],[1,'세피아','#eee8da']]
-function themeBar(){
- return '<div class="themeBar" role="group" aria-label="읽기 테마"><strong>테마</strong>'+themes.map(([id,name,color])=>`<button data-theme="${id}" onclick="theme(${id})"><i style="background:${color}"></i>${name}</button>`).join('')+'</div>'
-}
-function stylePage(){
- $('#page').style.setProperty('--reading',st.size+'px')
- $('#page').className=stageOn()?'':['','sepia','light','slate'][st.theme]||''
- document.querySelectorAll('[data-theme]').forEach(el=>el.setAttribute('aria-pressed',String(+el.dataset.theme===st.theme)))
-}
 function changeMode(){st.mode=+!st.mode;save();read(cur,line)}
-function font(v){st.size=Math.max(15,Math.min(33,st.size+v));save();stylePage();turn(line)}
-function theme(id){st.theme=id;save();stylePage()}
 window.onscroll=()=>{if(route==='time')return syncReturn();if(route!=='read'||stageOn())return;clearTimeout(timer);timer=setTimeout(()=>{if(route!=='read'||stageOn())return;let el=[...document.querySelectorAll('article')].find(x=>x.getBoundingClientRect().bottom>innerHeight*.42);if(el)position(+el.id.slice(1))},120)}
 function render(){
  graphObserver?.disconnect(); Atlas.stop(); releaseFilms()
