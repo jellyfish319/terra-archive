@@ -332,12 +332,12 @@ body .library.catalogue .lineDrawer{top:88px}
 @media(prefers-reduced-motion:reduce){
  body .storyCover,body .storyCover *,body .storyCover .coverArt.ready:after,body .library .hubTop,body .library .modes button{animation:none!important;transition:none!important}
  .arcPoster{transition:none}.arcOpen:hover .arcPoster{translate:none}}
-body .library.catalogue .lineDrawer .arcMenu details>summary small{margin-left:auto}
-body .library.catalogue .lineDrawer .arcMenu details>summary{flex-wrap:wrap}
+body .library.catalogue .lineDrawer .arcMenu details>summary small{margin-left:auto;min-width:0;text-align:right;text-wrap:balance}
+body .library.catalogue .lineDrawer .arcMenu details>summary{flex-wrap:nowrap;padding-inline:9px}
 body .library.catalogue .lineDrawer .arcMenu details>summary svg{flex:none}
 body .library.catalogue #sort{width:auto;max-width:100%}
 .arcMenu{container-type:inline-size}
-@container(max-width:204px){body .library.catalogue .lineDrawer .arcMenu details>summary small{display:none}}
+@container(max-width:12.6rem){body .library.catalogue .lineDrawer .arcMenu details>summary small{display:none}}
 @container(min-width:670px){
  .arcField{--path:color-mix(in srgb,var(--accent) 74%,var(--wire))}
  .arcStep.offTrack:not(:focus-within) .arcSpurs{display:none}
