@@ -313,7 +313,7 @@ body .networkModes button[aria-pressed=true]{background:var(--accent-bg);color:v
 @keyframes fWire{from{clip-path:circle(0 at center)}to{clip-path:circle(72% at center)}}
 @keyframes fRail{from{opacity:.35;scale:.95}to{opacity:1;scale:1}}
 @keyframes fClick{from{scale:.75;opacity:.65}to{scale:1.8;opacity:0}}
-html:not(.quiet) .pressMark{animation:fClick .28s ease-out both;border-radius:50%;border-color:#8babe3;outline:none}
+html:not(.quiet) .pressMark{animation:fClick .28s ease-out both;border-radius:0;border-color:#8babe3;outline:none}
 html:not(.quiet) body[data-view] main>.inner{animation:none}
 html:not(.quiet) .featureArt{animation:fArt .65s cubic-bezier(.16,.7,.27,1) both}
 html:not(.quiet) .featureText>*{animation:fFocus .42s var(--settle) backwards}
