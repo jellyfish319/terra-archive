@@ -21,6 +21,94 @@ function clanMark(key){
 function factionTag(key){
  return '<span class="clanTag" style="--dayClan:'+factionColor(key)+';--nightClan:'+factionColor(key,true)+'">'+clanMark(key)+esc(nationName(key))+'</span>'
 }
+// Spatial neighbours only. A person's badge, colour and filter always use the original camp.
+const regionalCamps={
+ rhodes:['elite','sweep','action4','reserve1','reserve4','reserve6','babel'],
+ yan:['sui','lungmen'],lungmen:['lgd','lee','penguin'],
+ columbia:['rhine','blacksteel','siesta'],victoria:['glasgow','tara'],
+ kazimierz:['pinus'],kjerag:['karlan'],ursus:['student'],egir:['abyssal'],
+ siracusa:['chiave']
+}
+const priorityRegion=new Set(['yan','lungmen','sui'])
+const campParents=new Map(Object.entries(regionalCamps).flatMap(([k,v])=>v.map(id=>[id,k])))
+function campRegion(k){
+ while(campParents.has(k))k=campParents.get(k)
+ return k
+}
+function campOrder(key){
+ const path=[]
+ while(campParents.has(key)){
+  const parent=campParents.get(key)
+  path.unshift(regionalCamps[parent].indexOf(key)+1)
+  key=parent
+ }
+ return path.reduce((sum,v,i)=>sum+v/10**i,0)
+}
+function packRegions(groups){
+ // Place a region as a unit. Link counts decide which regions border one another.
+ const regions=new Map()
+ for(const g of groups.values()){
+  const key=campRegion(g.key)
+  if(!regions.has(key))regions.set(key,{key,members:[],links:new Map()})
+  g.region=regions.get(key)
+  g.region.members.push(g)
+  g.r=1.04*Math.sqrt(g.members.length)+.7
+ }
+ function pack(items,local){
+  const placed=[]
+  for(const g of items){
+   const parent=local&&groups.get(campParents.get(g.key))
+   let best=Infinity
+   function test(x,y){
+    let score=1.65*Math.hypot(x,y*(local?1:1.24))
+    for(const p of placed){
+     const gap=Math.hypot(x-p.x,y-p.y)-g.r-p.r
+     if(gap<-.01)return
+     score+=gap*((p===parent?7:0)+Math.log1p(g.links.get(p)||0)*.17)
+    }
+    if(score<best){best=score;g.x=x;g.y=y}
+   }
+   if(!placed.length)test(0,0)
+   for(const p of placed)for(let j=0;j<72;j++){
+    const a=j*Math.PI/36
+    test(p.x+(p.r+g.r)*Math.cos(a),p.y+(p.r+g.r)*Math.sin(a))
+   }
+   placed.push(g)
+  }
+ }
+ for(const region of regions.values()){
+  const list=region.members
+  list.sort((a,b)=>campOrder(a.key)-campOrder(b.key)||b.r-a.r)
+  pack(list,true)
+  // Recenter the enclosing disk of each group while keeping the Rhodes hub at the origin.
+  let x=0,y=0,r=list[0].r
+  for(const g of list){
+   for(const [other,n] of g.links)if(other.region!==region)
+    region.links.set(other.region,n+(region.links.get(other.region)||0))
+   const d=Math.hypot(g.x-x,g.y-y)
+   if(d+g.r<=r)continue
+   if(!d||region.key==='rhodes'){r=d+g.r;continue}
+   const shift=(d+g.r-r)/2
+   x+=(g.x-x)*shift/d;y+=(g.y-y)*shift/d;r+=shift
+  }
+  region.r=r+.35
+  for(const g of list){g.x-=x;g.y-=y}
+ }
+ const ordered=[...regions.values()].sort((a,b)=>Number(b.key==='rhodes')-Number(a.key==='rhodes')||b.r-a.r)
+ pack(ordered,false)
+ const placed=[]
+ for(const region of ordered){
+  const angle=Math.atan2(region.y,region.x)
+  for(const g of region.members){
+   const x=g.x,y=g.y
+   g.x=region.x+x*Math.cos(angle)-y*Math.sin(angle)
+   g.y=region.y+x*Math.sin(angle)+y*Math.cos(angle)
+   placed.push(g)
+  }
+ }
+ return placed
+}
+
 // Leave unknown affiliations intact. Only their spatial anchor follows the closest linked group.
 function placeClusters(all,edges){
  const groups=new Map()
@@ -41,7 +129,7 @@ function placeClusters(all,edges){
   if(!moves.length)break
  }
  for(const n of all){
-  if(!n.links.length)continue
+  if(!n.links.length&&!n.camp)continue
   if(!groups.has(n.anchor))groups.set(n.anchor,{key:n.anchor,members:[],links:new Map()})
   n.cluster=groups.get(n.anchor);n.cluster.members.push(n)
  }
@@ -49,29 +137,11 @@ function placeClusters(all,edges){
   if(a.cluster===b.cluster)continue
   for(const [s,t] of [[a.cluster,b.cluster],[b.cluster,a.cluster]])s.links.set(t,1+(s.links.get(t)||0))
  }
- // Pack related communities close together, leaving space for the paths between them.
- const placed=[]
- for(const g of [...groups.values()].sort((a,b)=>b.members.length-a.members.length)){
-  const r=g.r=1.06*Math.sqrt(g.members.length)+.85
-  let best=Infinity
-  function test(x,y){
-   let score=1.7*Math.hypot(x,y*1.35)
-   for(const p of placed){
-    const d=Math.hypot(x-p.x,y-p.y)
-    if(d<r+p.r-.01)return
-    score+=Math.log1p(g.links.get(p)||0)*(d-p.r-r)*.13
-   }
-   if(score<best){best=score;g.x=x;g.y=y}
-  }
-  if(!placed.length)test(0,0)
-  for(const p of placed)for(let j=0;j<72;j++){
-   const a=j*Math.PI/36
-   test(p.x+(p.r+r)*Math.cos(a),p.y+(p.r+r)*Math.sin(a))
-  }
-  placed.push(g)
+ const placed=packRegions(groups)
+ for(const [index,g] of placed.entries()){
   g.members.sort((a,b)=>Number(!!b.camp)-Number(!!a.camp)||b.links.length-a.links.length)
   g.members.forEach((n,i)=>{
-   const angle=2.39996*i+.113*placed.length
+   const angle=2.39996*i+.113*index
    n.x=g.x+Math.cos(angle)*Math.sqrt(i)*1.05
    n.y=g.y+Math.sin(angle)*Math.sqrt(i)*1.05
   })
@@ -84,7 +154,7 @@ function placeClusters(all,edges){
    for(let i=0;i<ns.length;i++){
     const n=ns[i],dx=g.x-n.x,dy=g.y-n.y
     const d=Math.hypot(dx,dy)
-    const gravity=.025+(n.camp ? .015 : 0)+Math.max(0,d-g.r+1)*.13
+    const gravity=.036+(n.camp ? .055 : 0)+Math.max(0,d-g.r+1)*.13
     n.u=gravity*dx;n.v=gravity*dy
     for(let j=0;j<i;j++){
      const a=ns[j],x=n.x-a.x,y=n.y-a.y,s=x*x+y*y
@@ -104,12 +174,12 @@ function placeClusters(all,edges){
    n.x+=n.u*t;n.y+=n.v*t
   }
  }
- const linked=all.filter(n=>n.links.length)
+ const linked=all.filter(n=>n.links.length||n.camp)
  for(const axis of ['x','y']){
   const coords=linked.map(n=>n[axis]),min=Math.min(...coords),max=Math.max(...coords)
-  for(const n of linked)n[axis]=1.92*((n[axis]-min)/(max-min||1)-.5)
+  for(const n of linked)n[axis]=.97*n[axis]/(n[axis]<0?-min:max||1)
  }
- const solo=all.filter(n=>!n.links.length)
+ const solo=all.filter(n=>!n.links.length&&!n.camp)
  solo.forEach((n,i)=>{
   const a=2*Math.PI*i/solo.length
   n.x=1.22*Math.cos(a);n.y=1.22*Math.sin(a)
@@ -197,9 +267,13 @@ const Atlas=(()=>{
   const reset=()=>{hover=null;cam={x:0,y:0,z:1};draw()}
   const focusGroup=()=>{
    if(!clan.value||!results.length||!m.ready)return reset()
-   const xs=results.map(p=>p.x),ys=results.map(p=>p.y)
+   // Frame the whole branch for a regional selection. The list retains the exact affiliation.
+   const branch=new Set([clan.value])
+   for(const k of branch)for(const child of regionalCamps[k]||[])branch.add(child)
+   const frame=shown.filter(n=>branch.has(n.camp))
+   const xs=frame.map(p=>p.x),ys=frame.map(p=>p.y)
    const x=(Math.min(...xs)+Math.max(...xs))/2,y=(Math.min(...ys)+Math.max(...ys))/2
-   const z=Math.min(7,1.7/Math.max(.2,Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys)))
+   const z=Math.min(7,(w<600?1.32:1.61)/Math.max(.2,Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys)))
    cam={x,y,z:Math.max(1,z)};draw()
   }
   const locate=n=>{cam={x:n.x,y:n.y,z:Math.max(cam.z,4.2)};draw()}
@@ -242,7 +316,7 @@ const Atlas=(()=>{
   }
   function index(more=false){
    const term=q.value.trim().toLowerCase()
-   split.classList.toggle('finding',!!term)
+   split.classList.toggle('finding',!!(term||clan.value))
    let list
    if(term||clan.value){
     results=shown.filter(n=>(!clan.value||(n.camp||'none')===clan.value)&&n.q.includes(term)).sort((a,b)=>Number(b.name.toLowerCase()===term)-Number(a.name.toLowerCase()===term))
@@ -302,13 +376,22 @@ const Atlas=(()=>{
   clan.onclick=()=>{
    const totals=new Map()
    for(const n of shown)totals.set(n.camp,(totals.get(n.camp)||0)+1)
-   const keys=[...totals.keys()].sort((a,b)=>totals.get(b)-totals.get(a)||nationName(a).localeCompare(nationName(b),'ko'))
+   const weight=new Map()
+   for(const [k,v] of totals)weight.set(campRegion(k),v+(weight.get(campRegion(k))||0))
+   const keys=[...totals.keys()].sort((a,b)=>{
+    const x=campRegion(a),y=campRegion(b)
+    return Number(!a)-Number(!b)||weight.get(y)-weight.get(x)||x.localeCompare(y)||campOrder(a)-campOrder(b)
+   })
    const option=(k,label)=>`<button type="button" data-camp="${k}" aria-pressed="${k===clan.value}">${label}</button>`
    openBox('<h2 id="campHead">진영별 보기</h2><div class="campPicker">'+option('','모든 진영')+keys.map(k=>option(k||'none',factionTag(k))).join('')+'</div>')
    dlg.querySelector('.campPicker').onclick=e=>{
     const item=e.target.closest('button')
     if(!item)return
-    clan.value=item.dataset.camp;dlg.close();clan.focus({preventScroll:true});clan.onchange()
+    clan.value=item.dataset.camp;dlg.close()
+    const compact=w<340&&options.offsetWidth>0
+    if(compact)options.setAttribute('aria-expanded','false')
+    const target=compact?options:clan
+    target.focus({preventScroll:true});clan.onchange()
    }
    dlg.querySelector('[aria-pressed=true]')?.focus()
   }
@@ -359,6 +442,7 @@ const Atlas=(()=>{
    c.clearRect(0,0,W,H)
    boxes=[]
    let loaded=0,badges=0
+   const regional=clan.value&&campRegion(clan.value)
    const trace=near.has(hover),lit=searching?new Set(results):near
    for(const n of shown){
     n.px=W/2+(n.x-cam.x)*rx*z;n.py=H/2+(n.y-cam.y)*ry*z
@@ -385,12 +469,12 @@ const Atlas=(()=>{
    c.globalAlpha=1
    const zones=[]
    for(const [key,g] of groups){
-    if(searching&&clan.value&&key!==clan.value)continue
+    if(clan.value&&campRegion(key)!==campRegion(clan.value))continue
     const x=g.reduce((sum,n)=>sum+n.px,0)/g.length,y=g.reduce((sum,n)=>sum+n.py,0)/g.length
     const tint=g[0].tint,r=Math.min(.18,Math.max(...g.map(n=>Math.hypot((n.px-x)/rx,(n.py-y)/ry)))/z+.022)
     const alpha=Math.min(1,Math.max(.06,(z-.95)*.8))
     circles(x,y,r*rx*z,tint,alpha*.052,0,r*ry*z)
-    if(g.length>=(mobile?14:9)||z>1.35||key===clan.value||key===selected.camp)zones.push({x,y,key,tint,d:r*ry*z})
+    if(g.length>=(mobile?14:9)||priorityRegion.has(key)||z>1.35||clan.value||key===selected.camp)zones.push({x,y,key,tint,d:r*ry*z})
    }
    for(const {src:a,dst:b} of edges){
     if(Math.min(a.px,b.px)>W||Math.max(a.px,b.px)<0||Math.min(a.py,b.py)>H||Math.max(a.py,b.py)<0)continue
@@ -401,7 +485,7 @@ const Atlas=(()=>{
    for(const n of shown){
     if(!visible(n,14))continue
     const r=Math.min(6.6,1.1+Math.sqrt(n.links.length)*.65)*(mobile?.74:1)*Math.min(2.6,Math.sqrt(z))
-    circles(n.px,n.py,r,n.tint,lit.has(n)?1:searching?.17:trace?.4:n.camp?.87:.48)
+    circles(n.px,n.py,r,n.tint,lit.has(n)?1:searching?(regional&&campRegion(n.camp)===regional ? .66 : .17):trace?.4:n.camp?.87:.48)
    }
    const blocks=[],chosen=[],titles=[]
    const fits=(x,y,bw,bh)=>x-bw/2>3&&x+bw/2<W-3&&y-bh/2>3&&y+bh/2<H-4&&!(y+bh/2>H-74&&x+bw/2>W-217)&&!blocks.some(b=>Math.abs(x-b.x)<(bw+b.bw)/2&&Math.abs(y-b.y)<(bh+b.bh)/2)
@@ -416,11 +500,31 @@ const Atlas=(()=>{
     chosen.push({n,x,y,r,primary});blocks.push({x,y:y+10,bw,bh})
    }
    if(!searching)add(selected)
-   for(const n of results.slice(0,mobile?4:8))add(n)
-   for(const {x,y,key,tint,d} of zones){
+   if(!mobile||(searching&&(W>=340||results.length===1)))for(const n of results.slice(0,mobile?4:8))add(n)
+   // Keep neighbouring labels near their own cloud. Mark off-axis labels with a short leader.
+   const priority=k=>k===clan.value?0:k===selected.camp?1:priorityRegion.has(k)?2:3
+   zones.sort((a,b)=>priority(a.key)-priority(b.key))
+   for(const {x:cx0,y,key,tint,d} of zones){
+    if(W<340&&H<300&&!searching&&key===selected.camp)continue
+    if(mobile&&!searching&&z<1.35&&priority(key)>2&&zones.some(g=>g.key!==key&&priority(g.key)===2&&Math.abs(g.x-cx0)<68&&Math.abs(g.y-y)<68))continue
+    if(cx0<0||cx0>W||y<0||y>H)continue
     const name=nationName(key),size=mobile?12:13,bw=name.length*size+36
-    const yy=[y-d-17,y+d+17,y-d-44,y+d+44].find(v=>fits(x,v,bw,30))
+    const gap=Math.min(52,d+17)
+    const offsets=[[0,-gap],[0,gap],[0,-gap-31],[0,gap+31]]
+    if(mobile&&!searching&&key==='yan')offsets.unshift([-bw*.62,-gap-4])
+    if(mobile&&!searching&&key==='lungmen')offsets.unshift([0,-gap-37],[0,-gap-53])
+    if(mobile&&!searching&&key==='sui')offsets.unshift([0,gap+5])
+    if(priority(key)<3||z>1.35)for(const dx of [bw*.6,-bw*.6]){
+     offsets.push([dx,-gap],[dx,gap],[dx,0])
+    }
+    if(priority(key)<3)offsets.push([0,-gap-62],[0,gap+62])
+    let x,yy
+    for(const [dx,dy] of offsets){
+     x=Math.min(W-bw/2-5,Math.max(bw/2+5,cx0+dx))
+     if(fits(x,y+dy,bw,30)){yy=y+dy;break}
+    }
     if(yy===undefined)continue
+    edge({x:cx0,y},{x,y:yy},tint,.7,1)
     blocks.push({x,y:yy,bw,bh:30})
     titles.push(()=>{
      const im=crest(key),cx=x-bw/2+13

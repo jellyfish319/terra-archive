@@ -303,3 +303,12 @@ body .atlas .graphTools label:first-child{min-width:0}
  body main .netTitle:has(+.atlas) h1{display:none}
 }
 @media(max-width:700px) and (max-height:780px){body main .atlas .atlasSplit .mapStage{height:clamp(218px,calc(100dvh - 430px),350px)}body main .atlas .atlasSplit .mapControls{bottom:4px;right:4px}}
+
+@container atlas (max-width:665px){
+ body main .atlas .atlasSplit.finding #inspect23{display:none}
+ body main .atlas:has(#atlasOptions[aria-expanded=true]) .atlasSplit .mapStage{height:clamp(205px,calc(100dvh - 540px),565px)}
+ body main .atlas:has(#atlasOptions[aria-expanded=true]) .atlasSplit.finding .mapStage{height:clamp(181px,calc(100dvh - 485px),620px)}
+}
+@container atlas (max-width:339px){
+ body main .atlas:has(#atlasOptions[aria-expanded=false]) .atlasSplit.finding .mapStage{height:clamp(210px,calc(100dvh - 380px),610px)}
+}

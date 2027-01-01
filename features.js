@@ -162,7 +162,10 @@ function relations(i){
  if(state!==saved&&route==='rel'&&deep){
   try{
    state.picked=deep.startsWith('g')?decodeURIComponent(deep.slice(1)):+deep
-   if(['아근','미오 (극동)'].includes(state.picked))state.picked=names.indexOf(state.picked)
+   if(['아근','미오 (극동)','리암'].includes(state.picked))state.picked=names.indexOf(state.picked)
+   const oldGuest=new Map([['야나','야나 (밀림의 화근)'],['형 선생','형 선생 (옥문)'],['미나','미나 (의료부)']])
+   if(oldGuest.has(state.picked))state.picked=oldGuest.get(state.picked)
+   if(names[v]==='무에나'&&names[state.picked]==='리암')state.picked='실버랜스 기사단'
    state.mode=b}catch{}
  }
  let active=buckets.findIndex(arr=>arr.length),primary=[],shared=false,page=0,rows=[],pairs=[],picked=state.picked
