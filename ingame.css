@@ -49,6 +49,9 @@ body.hideGame .gameBar,body.hideGame .stage :is(.dialogue,.showScene){visibility
 .gameMenu,.audioPanel,.storyLog{display:grid;gap:12px;min-width:0}
 :is(.gameMenu,.storyLog,.audioPanel) h2{margin:0 48px 10px 0;font-size:var(--font-section)}
 .gameMenu button,.storyLog button{color:var(--ink);background:var(--surface);justify-content:flex-start;text-align:left;border-radius:8px;min-height:48px}
+.audioPanel h3{margin:0;font-size:1rem;line-height:1.5}
+.audioPanel #fxTitle{border-top:1px solid var(--line);padding-top:16px;margin-top:4px}
+.audioPanel input[type=range]{height:48px;margin:0}
 .audioPanel>div{display:flex;align-items:center;gap:14px}
 .audioPanel input{min-width:0;max-width:100%;flex:1;accent-color:var(--accent)}
 .audioPanel p{margin:0;overflow-wrap:anywhere;word-break:keep-all}

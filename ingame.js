@@ -35,19 +35,19 @@ const Soundtrack=(()=>{
  }
  // Resume inside the gesture that selects an episode, before the hash changes.
  function unlock(){
-  if(desktop||!enabled||ctx?.state==='running')return
+  if((!SceneFX.enabled()&&(!enabled||desktop))||ctx?.state==='running')return
   try{
    if(!ctx){
-    ctx=new AudioContext()
+    ctx=new AudioContext();SceneFX.attach(ctx)
     level=ctx.createGain();level.connect(ctx.destination);setVolume()
     ctx.onstatechange=()=>{
-     if(enabled&&ctx.state==='running'&&$('.gameBar'))sync()
+     if(ctx.state==='running'&&$('.gameBar')){if(enabled)sync();SceneFX.sync()}
     }
    }
    if(ctx.state!=='running')ctx.resume().catch(()=>{})
   }catch(e){fail(e)}
  }
- if(!desktop)for(const event of ['click','keydown','touchend']){
+ for(const event of ['click','keydown','touchend']){
   document.addEventListener(event,e=>{if(e.isTrusted)unlock()},{capture:true,passive:true})
  }
  async function stream(track,loop,signal){
@@ -73,6 +73,7 @@ const Soundtrack=(()=>{
   }
  }
  function sync(){
+  if(SceneFX.enabled())unlock()
   const table=sceneCues.audio[cur.num]
   let cue
   if(table)for(const n in table){
@@ -112,8 +113,12 @@ const Soundtrack=(()=>{
   play(intro||loop,!intro)
  }
  function menu(){
-  openBox(`<section class="audioPanel"><h2>배경 음악</h2><div><button id="musicToggle" class="primary"></button><input type="range" id="musicGain" min="0" max="100" value="${Math.round(volume()*100)}" aria-label="음량"><output></output></div>
-  <p role="status" id="musicState"></p></section>`)
+  openBox(`<section class="audioPanel"><h2>소리 설정</h2><h3 id="bgmTitle">배경 음악</h3><div role="group" aria-labelledby="bgmTitle"><button id="musicToggle" aria-label="배경 음악" class="primary"></button><input type="range" id="musicGain" min="0" max="100" value="${Math.round(volume()*100)}" aria-label="배경 음악 음량"><output></output></div>
+  <p role="status" id="musicState"></p>
+  <h3 id="fxTitle">효과음</h3><div role="group" aria-labelledby="fxTitle"><button class="primary" id="fxToggle" aria-label="효과음"></button>
+  <input type="range" id="fxGain" min="0" max="100" aria-label="효과음 음량"><output></output></div>
+  <p role="status" id="fxState"></p></section>`)
+  SceneFX.bind(unlock)
   $('#musicToggle').onclick=()=>{
    enabled=!enabled;st.bgmEnabled=enabled;save();sync()
   }
@@ -151,7 +156,7 @@ const Player=(()=>{
    <div><a href="#event/${s.e}" aria-label="목차로 돌아가기">${icon('arrow-left')}<strong>${esc(s.code)}</strong></a>
    ${btn('showLog()',icon('history')+'<span>LOG</span>','logKey','대화 기록')}
    ${btn('Player.hide()',eye,'hideKey','대사창 숨기기')}
-   ${btn('Soundtrack.menu()',note,'stageMusic','배경 음악')}</div>
+   ${btn('Soundtrack.menu()',note,'stageMusic','소리 설정')}</div>
    <b id="pct" hidden></b>
    <div>${btn('Player.toggle()','AUTO <span>OFF</span>','autoKey','자동 진행')}
    ${btn('Player.skip()','SKIP '+icon('chevron-right'),'skipKey','마지막 대사로 이동')}
@@ -165,7 +170,7 @@ const Player=(()=>{
    btn('dlg.close();changeMode()',icon('book-open')+'소설 모드')+
    btn('dlg.close();Player.toggle()',auto?'자동 진행 끄기':'자동 진행')+
    btn('contextInfo()',icon('library')+'장면 정보와 목차')+
-   btn('Soundtrack.menu()',note+'배경 음악')+
+   btn('Soundtrack.menu()',note+'소리 설정')+
    btn('settings()',icon('settings-2')+'환경 설정')+
    btn('Player.skip()','마지막 대사로 이동'+icon('chevron-right'))+'</section>')
  }
@@ -227,7 +232,7 @@ const Player=(()=>{
    if(e.target.closest('button,a,input,video,.clipBox,.decisions')||dlg.open||getSelection()?.toString())return
    advance()
   }
-  Soundtrack.sync();schedule();paintFull()
+  Soundtrack.sync();SceneFX.sync();schedule();paintFull()
  }
  function key(e){
   if(e.key==='Escape'&&document.body.classList.contains('hideGame')){hide();return true}
@@ -248,10 +253,10 @@ const Player=(()=>{
   }catch{openBox('<p>이 브라우저에서는 전체 화면을 사용할 수 없습니다.</p>')}
  }
  document.addEventListener('fullscreenchange',paintFull)
- document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){stop();SceneFX.reset()}else if(active())SceneFX.sync()})
  new MutationObserver(()=>{if(dlg.open)stop()}).observe(dlg,{attributes:true,attributeFilter:['open']})
  function leave(){
-  stop();panClock=null;Soundtrack.reset()
+  stop();panClock=null;Soundtrack.reset();SceneFX.reset()
   document.body.classList.remove('hideGame')
   if(active()&&document.fullscreenElement)document.exitFullscreen().catch(()=>{})
  }
